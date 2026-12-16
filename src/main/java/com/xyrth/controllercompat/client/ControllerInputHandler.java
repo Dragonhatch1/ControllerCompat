@@ -1,0 +1,329 @@
+package com.xyrth.controllercompat.client;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import net.minecraft.client.gui.GuiControls;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.settings.GameSettings;
+import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.util.MovementInputFromOptions;
+
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
+import com.xyrth.controllercompat.ControllerConfig;
+import com.xyrth.controllercompat.ControllerCompat;
+import com.xyrth.controllercompat.binding.BindingManager;
+import com.xyrth.controllercompat.binding.BindingManager.Binding;
+import com.xyrth.controllercompat.binding.ControllerAction;
+import com.xyrth.controllercompat.binding.KeyBindingAccess;
+import com.xyrth.controllercompat.client.gui.ControllerColumn;
+import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
+import com.xyrth.controllercompat.input.GamepadAxis;
+import com.xyrth.controllercompat.input.GamepadButton;
+import com.xyrth.controllercompat.input.GamepadManager;
+
+import cpw.mods.fml.common.FMLCommonHandler;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+import cpw.mods.fml.common.gameevent.TickEvent;
+
+/**
+ * Turns controller state into game input.
+ * <ul>
+ * <li>Client tick START (before vanilla reads keybinds): buttons drive KeyBindings.</li>
+ * <li>Client tick END: ControllerCompat's own action keybinds (pause, hotbar) run.</li>
+ * <li>Render tick START (every frame): right stick turns the camera, frame-rate independent; in menus the
+ * free cursor moves.</li>
+ * <li>Left stick: {@link ControllerMovementInput}.</li>
+ * </ul>
+ */
+public class ControllerInputHandler implements GamepadManager.ConnectionListener {
+
+    private final Minecraft mc = Minecraft.getMinecraft();
+    private final GamepadManager pad = GamepadManager.INSTANCE;
+    private final MenuNavigator navigator;
+
+    /** Buttons held across a screen open/close; ignored until released so they don't fire twice. */
+    private final boolean[] suppressed = new boolean[GamepadButton.COUNT];
+    /** KeyBindings currently held down by the controller. */
+    private final Set<KeyBinding> padHeld = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    private boolean wasInGame;
+    private boolean sneakToggled;
+    private long lastFrameNanos;
+    private final float[] stick = new float[2];
+
+    private String pendingMessage;
+    private boolean warnedUnavailable;
+    private boolean warnedMovementInput;
+
+    public ControllerInputHandler(MenuNavigator navigator) {
+        this.navigator = navigator;
+        pad.setListener(this);
+    }
+
+    // ---------------------------------------------------------------- ticks
+
+    @SubscribeEvent
+    public void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            runActionKeyBindings();
+            return;
+        }
+
+        pad.poll();
+        int[] presses = pad.takePresses();
+        EntityClientPlayerMP player = mc.thePlayer;
+
+        if (player == null) {
+            sneakToggled = false;
+        } else {
+            flushMessages(player);
+        }
+
+        if (mc.currentScreen == null) navigator.onScreenClosed();
+
+        if (!pad.isConnected()) {
+            if (wasInGame) releaseAll();
+            wasInGame = false;
+            navigator.onScreenClosed();
+            return;
+        }
+
+        boolean inGame = player != null && mc.currentScreen == null;
+        if (inGame != wasInGame) {
+            suppressHeldButtons();
+            if (!inGame) releaseAll();
+            wasInGame = inGame;
+        }
+        for (int i = 0; i < GamepadButton.COUNT; i++) {
+            if (suppressed[i] && !pad.isDown(GamepadButton.VALUES[i])) suppressed[i] = false;
+            if (suppressed[i]) presses[i] = 0;
+        }
+
+        if (inGame) {
+            ensureMovementInput(player);
+            applyInGame(player, presses);
+        } else if (mc.currentScreen != null) {
+            applyInGui(mc.currentScreen, presses);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+
+        pad.poll();
+
+        long now = System.nanoTime();
+        float dt = lastFrameNanos == 0L ? 0f : Math.min((now - lastFrameNanos) / 1.0e9f, 0.1f);
+        lastFrameNanos = now;
+
+        if (pad.isConnected() && mc.currentScreen != null) navigator.onFrame(dt); // free cursor in menus
+
+        if (!pad.isConnected() || mc.thePlayer == null || mc.currentScreen != null || mc.isGamePaused()) return;
+
+        pad.stick(GamepadAxis.RIGHT_X, GamepadAxis.RIGHT_Y, ControllerConfig.rightDeadzone, stick);
+        float mag = (float) Math.sqrt(stick[0] * stick[0] + stick[1] * stick[1]);
+        if (mag == 0f) return;
+        float scale = (float) Math.pow(mag, ControllerConfig.lookCurve) / mag;
+
+        float yawDeg = stick[0] * scale * ControllerConfig.lookSpeedYaw * dt;
+        float pitchDeg = stick[1] * scale * ControllerConfig.lookSpeedPitch * dt; // stick down = look down
+        if (ControllerConfig.invertLookY) pitchDeg = -pitchDeg;
+        // Entity.setAngles multiplies by 0.15 and subtracts pitch (it was written for mouse deltas).
+        mc.thePlayer.setAngles(yawDeg / 0.15f, -pitchDeg / 0.15f);
+    }
+
+    // ---------------------------------------------------------------- in world
+
+    private void applyInGame(EntityClientPlayerMP player, int[] presses) {
+        GameSettings gs = mc.gameSettings;
+        boolean fireKeyInput = false;
+        KeyBinding toggledSneak = null;
+
+        for (Binding b : BindingManager.INSTANCE.resolved()) {
+            int i = b.button.ordinal();
+            int n = presses[i];
+            boolean held = !suppressed[i] && pad.isDown(b.button);
+
+            KeyBinding kb = b.keyBinding;
+            // These two are only handled inside vanilla's keyboard-event loop, so a held KeyBinding never
+            // reaches them. Do what vanilla would.
+            if (kb == gs.keyBindTogglePerspective) {
+                for (int k = 0; k < n; k++) gs.thirdPersonView = (gs.thirdPersonView + 1) % 3;
+                continue;
+            }
+            if (kb == gs.keyBindSmoothCamera) {
+                if (n % 2 == 1) gs.smoothCamera = !gs.smoothCamera;
+                continue;
+            }
+            if (kb == gs.keyBindSneak && ControllerConfig.toggleSneak) {
+                if (n % 2 == 1) sneakToggled = !sneakToggled;
+                toggledSneak = kb;
+                continue;
+            }
+
+            if (n > 0) {
+                KeyBindingAccess.addPressTime(kb, n);
+                if (b.needsKeyInputEvent) fireKeyInput = true;
+            }
+            if (held) {
+                KeyBindingAccess.setPressed(kb, true);
+                padHeld.add(kb);
+            } else if (padHeld.remove(kb)) {
+                KeyBindingAccess.setPressed(kb, physicallyHeld(kb));
+            }
+        }
+
+        if (toggledSneak != null) {
+            KeyBindingAccess.setPressed(toggledSneak, sneakToggled || physicallyHeld(toggledSneak));
+        }
+
+        // Mods usually check their keybinds in a KeyInputEvent handler, which vanilla only fires for real
+        // keyboard events. Fire one so modded keybinds bound to the controller work too.
+        if (fireKeyInput) {
+            FMLCommonHandler.instance()
+                .fireKeyInput();
+        }
+    }
+
+    /**
+     * Runs at tick END, after vanilla has processed this tick's keyboard events, so clicks from both the
+     * keyboard and the controller (added at tick START) are handled here.
+     */
+    private void runActionKeyBindings() {
+        for (ControllerAction action : ControllerAction.values()) {
+            KeyBinding kb = action.keyBinding();
+            if (kb == null) continue;
+            while (kb.isPressed()) {
+                EntityClientPlayerMP player = mc.thePlayer;
+                if (player != null && mc.currentScreen == null) perform(action, player);
+            }
+        }
+    }
+
+    private void perform(ControllerAction action, EntityClientPlayerMP player) {
+        switch (action) {
+            case PAUSE:
+                mc.displayInGameMenu();
+                break;
+            case HOTBAR_PREV:
+                player.inventory.changeCurrentItem(1);
+                break;
+            case HOTBAR_NEXT:
+                player.inventory.changeCurrentItem(-1);
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- menus
+
+    /**
+     * Menus: a pending controller binding in Controls takes the press first; then B / Start act as Escape, and the
+     * D-pad, left stick, A, X, Y and right stick drive {@link MenuNavigator}.
+     */
+    private void applyInGui(GuiScreen screen, int[] presses) {
+        // Setting a binding in Options > Controls: the first button pressed gets bound.
+        if (ControllerColumn.isListening()) {
+            if (!(screen instanceof GuiControls)) {
+                ControllerColumn.stopListening();
+                return;
+            }
+            for (GamepadButton b : GamepadButton.VALUES) {
+                if (presses[b.ordinal()] > 0) {
+                    ControllerColumn.bindListening(b);
+                    break;
+                }
+            }
+            return;
+        }
+
+        boolean back = presses[GamepadButton.B.ordinal()] > 0 || presses[GamepadButton.START.ordinal()] > 0;
+        if (back) {
+            if (screen instanceof GuiControls && ((GuiControls) screen).buttonId != null) {
+                // Vanilla is waiting for a key: Escape would UNBIND it. Just stop waiting.
+                ((GuiControls) screen).buttonId = null;
+            } else {
+                KeyBindingAccess.sendKey(screen, '\0', Keyboard.KEY_ESCAPE);
+            }
+            return;
+        }
+
+        navigator.tick(screen, presses);
+
+        // The inventory button also closes containers, unless menu navigation uses that button (A/X/Y).
+        if (screen instanceof GuiContainer) {
+            GamepadButton inv = BindingManager.INSTANCE.get("key.inventory");
+            boolean navButton = inv == GamepadButton.A || inv == GamepadButton.X || inv == GamepadButton.Y;
+            if (inv != null && presses[inv.ordinal()] > 0 && !(ControllerConfig.menuNavigation && navButton)) {
+                KeyBindingAccess.sendKey(screen, '\0', Keyboard.KEY_ESCAPE);
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private void ensureMovementInput(EntityClientPlayerMP player) {
+        if (player.movementInput instanceof ControllerMovementInput) return;
+        if (player.movementInput == null || player.movementInput.getClass() == MovementInputFromOptions.class) {
+            player.movementInput = new ControllerMovementInput(mc.gameSettings);
+        } else if (!warnedMovementInput) {
+            warnedMovementInput = true;
+            ControllerCompat.LOG.warn(
+                "Another mod replaced the player's MovementInput ({}); analog stick movement is disabled",
+                player.movementInput.getClass()
+                    .getName());
+        }
+    }
+
+    private void suppressHeldButtons() {
+        for (int i = 0; i < GamepadButton.COUNT; i++) {
+            if (pad.isDown(GamepadButton.VALUES[i])) suppressed[i] = true;
+        }
+    }
+
+    private void releaseAll() {
+        for (KeyBinding kb : padHeld) KeyBindingAccess.setPressed(kb, false);
+        padHeld.clear();
+    }
+
+    /** Is this keybind's own keyboard key / mouse button physically down? Keeps keyboard and pad from fighting. */
+    private static boolean physicallyHeld(KeyBinding kb) {
+        int code = kb.getKeyCode();
+        try {
+            if (code > 0 && code < 256) return Keyboard.isKeyDown(code);
+            if (code < 0 && code + 100 >= 0) return Mouse.isButtonDown(code + 100);
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    // ---------------------------------------------------------------- connection messages
+
+    @Override
+    public void onConnectionChanged(boolean connected, String name) {
+        if (!ControllerConfig.announceConnection) return;
+        pendingMessage = connected ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
+            : EnumChatFormatting.YELLOW + "Controller disconnected: " + EnumChatFormatting.WHITE + name;
+        if (!connected) sneakToggled = false;
+    }
+
+    private void flushMessages(EntityClientPlayerMP player) {
+        if (!warnedUnavailable && !pad.isAvailable()) {
+            warnedUnavailable = true;
+            player.addChatMessage(
+                new ChatComponentText(EnumChatFormatting.RED + "[ControllerCompat] " + pad.unavailableReason()));
+        }
+        if (pendingMessage != null) {
+            player.addChatMessage(new ChatComponentText(pendingMessage));
+            pendingMessage = null;
+        }
+    }
+}

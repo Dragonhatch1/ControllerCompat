@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8.5-GTNH",
+  "package": "com.xyrth.controllercompat.mixins",
+  "refmap": "mixins.controllercompat.refmap.json",
+  "target": "@env(DEFAULT)",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [],
+  "client": [
+    "MixinGuiControls",
+    "MixinGuiKeyBindingList",
+    "MixinGuiKeyBindingList_KeyEntry",
+    "accessors.AccessorGuiContainer",
+    "accessors.AccessorGuiOptionSlider",
+    "accessors.AccessorGuiScreen",
+    "accessors.AccessorGuiSlot"
+  ],
+  "server": []
+}

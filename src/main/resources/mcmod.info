@@ -1,0 +1,20 @@
+[
+{
+  "modid": "${modId}",
+  "name": "${modName}",
+  "description": "Gamepad support for Minecraft 1.7.10. Bind controller buttons to any keybind from Options > Controls. Requires Java 17+ with lwjgl3ify.",
+  "version": "${modVersion}",
+  "mcversion": "${minecraftVersion}",
+  "url": "",
+  "updateUrl": "",
+  "authorList": ["Xyrth"],
+  "credits": "",
+  "logoFile": "",
+  "screenshots": [],
+  "parent": "",
+  "requiredMods": ["modularui2"],
+  "dependencies": ["modularui2", "lwjgl3ify"],
+  "dependants": [],
+  "useDependencyInformation": false
+}
+]

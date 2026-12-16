@@ -1,0 +1,8 @@
+key.categories.controllercompat=ControllerCompat
+key.controllercompat.pause=Pause Menu
+key.controllercompat.hotbarPrev=Hotbar Previous
+key.controllercompat.hotbarNext=Hotbar Next
+
+controllercompat.controls.column=Controller
+controllercompat.controls.notConnected=No controller
+controllercompat.controls.none=NONE
