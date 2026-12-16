@@ -1,9 +1,7 @@
 package com.xyrth.controllercompat.radial.gui;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -11,24 +9,26 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.KeyBinding;
 
-import com.xyrth.controllercompat.radial.BuiltinAction;
 import com.xyrth.controllercompat.radial.RadialActions;
-import com.xyrth.controllercompat.radial.RadialGroup;
 import com.xyrth.controllercompat.radial.RadialIcons;
 import com.xyrth.controllercompat.radial.RadialRenderer;
 import com.xyrth.controllercompat.radial.RadialSlice;
 import com.xyrth.controllercompat.radial.RadialStore;
 
-/** Create or edit one slice: name, icon, action, press style, colour, and which groups it's in. */
+/**
+ * Create or edit one slice: name, icon, action (keybind, command or hotbar slot) and highlight colour. Which groups a
+ * slice is in is set from the group editor.
+ */
 public class GuiSliceEditor extends RadialScreen {
 
-    static final int[] COLORS = { 0x7E89C8, 0xFFAA00, 0x55AA55, 0xCC4444, 0x8A8A8A, 0xC060C0 };
-    private static final float[] HOLD_TIMES = { 0.5f, 1f, 1.5f, 2f, 3f, 5f };
-    private static final int MAX_GROUP_TOGGLES = 3;
+    static final int[] COLORS = { 0x7E89C8, 0xFFAA00, 0x55AA55, 0xCC4444, 0x8A8A8A };
+    static final String[] COLOR_NAMES = { "Default blue", "Orange", "Green", "Red", "Grey" };
+    private static final RadialSlice.ActionType[] TYPES = { RadialSlice.ActionType.KEYBIND,
+        RadialSlice.ActionType.COMMAND, RadialSlice.ActionType.HOTBAR };
+    private static final String[] TYPE_NAMES = { "Keybind", "Command", "Hotbar slot" };
 
     private final boolean isNew;
     private final RadialSlice s;
-    private final Set<String> groupIds = new HashSet<>();
     /** The name we filled in automatically; while the name still equals it, picking an action renames it. */
     private String autoName;
 
@@ -38,15 +38,15 @@ public class GuiSliceEditor extends RadialScreen {
     private final List<String> iconNames = RadialIcons.builtinNames();
     private GuiButton itemIcon, iconPrev, iconNext;
     private final List<ToggleButton> typeButtons = new ArrayList<>();
-    private GuiButton choose, valuePrev, valueNext, valueLabel, holdTime;
-    private ToggleButton pressOnce, pressHold;
+    private GuiButton choose, valuePrev, valueNext, valueLabel;
+    private ColourWheel wheel;
     private final List<SwatchButton> swatches = new ArrayList<>();
-    private final List<ToggleButton> groupToggles = new ArrayList<>();
-    private List<RadialGroup> shownGroups = new ArrayList<>();
     private GuiButton cancel, save;
     private String error;
 
+    private int swatchRows = 1;
     private int x0, labelW, leftW, rightX, rightW;
+    private static final int DETAIL_Y = 88, DETAIL_H = 50;
 
     public GuiSliceEditor(GuiScreen parent, RadialSlice existing) {
         super(parent);
@@ -56,15 +56,14 @@ public class GuiSliceEditor extends RadialScreen {
             autoName = s.name;
         } else {
             s = existing.copy();
-            for (RadialGroup g : RadialStore.INSTANCE.groups()) if (g.slices.contains(s.id)) groupIds.add(g.id);
         }
     }
 
     @Override
     protected void build() {
-        int w = Math.min(430, width - 16);
+        int w = Math.min(440, width - 16);
         x0 = width / 2 - w / 2;
-        rightW = Math.min(150, w / 3);
+        rightW = Math.min(156, w / 3);
         leftW = w - rightW - 8;
         rightX = x0 + leftW + 8;
         labelW = 40;
@@ -81,9 +80,9 @@ public class GuiSliceEditor extends RadialScreen {
             name.width = fieldW;
         }
 
-        // Icons: two rows, the last spot is "Item..."; arrows if they don't all fit.
-        int perRow = Math.max(4, fieldW / 22);
-        int slots = perRow * 2 - 1;
+        // Icons: one row, then "Item icon..."; arrows if they don't all fit.
+        int itemW = Math.min(64, fieldW / 3);
+        int slots = Math.max(3, (fieldW - itemW) / 22);
         boolean paged = iconNames.size() > slots;
         int iconsPerPage = paged ? slots - 2 : slots;
         iconPager.set(iconNames.size(), iconsPerPage);
@@ -91,23 +90,11 @@ public class GuiSliceEditor extends RadialScreen {
         int k = 0;
         for (int i = iconPager.start(); i < iconPager.end(); i++, k++) {
             String icon = RadialIcons.builtin(iconNames.get(i));
-            iconButtons.add(
-                add(
-                    new IconButton(
-                        id(),
-                        cx + (k % perRow) * 22,
-                        42 + (k / perRow) * 22,
-                        20,
-                        20,
-                        icon,
-                        "",
-                        icon.equals(s.icon))));
+            iconButtons.add(add(new IconButton(id(), cx + k * 22, 40, 20, 20, icon, "", icon.equals(s.icon))));
         }
         if (paged) {
-            iconPrev = add(new GuiButton(id(), cx + (k % perRow) * 22, 42 + (k / perRow) * 22, 20, 20, "<"));
-            k++;
-            iconNext = add(new GuiButton(id(), cx + (k % perRow) * 22, 42 + (k / perRow) * 22, 20, 20, ">"));
-            k++;
+            iconPrev = add(new GuiButton(id(), cx + k++ * 22, 40, 20, 20, "<"));
+            iconNext = add(new GuiButton(id(), cx + k++ * 22, 40, 20, 20, ">"));
         } else {
             iconPrev = iconNext = null;
         }
@@ -115,80 +102,77 @@ public class GuiSliceEditor extends RadialScreen {
         itemIcon = add(
             new IconButton(
                 id(),
-                cx + (k % perRow) * 22,
-                42 + (k / perRow) * 22,
-                Math.min(80, fieldW - (k % perRow) * 22),
+                cx + fieldW - itemW,
+                40,
+                itemW,
                 20,
                 isItem ? s.icon : "builtin:grid",
-                "Item",
+                "Item...",
                 isItem));
 
         // Action type
         typeButtons.clear();
-        String[] types = { "Keybind", "Command", "Hotbar", "Built-in" };
-        int tw = (fieldW - 6) / 4;
-        for (int i = 0; i < 4; i++) {
-            typeButtons
-                .add(add(new ToggleButton(id(), cx + i * (tw + 2), 88, tw, 20, types[i], s.action.ordinal() == i)));
+        int tw = (fieldW - 4) / 3;
+        for (int i = 0; i < TYPES.length; i++) {
+            String label = fontRendererObj.getStringWidth(TYPE_NAMES[i]) + 8 > tw ? TYPE_NAMES[i].split(" ")[0]
+                : TYPE_NAMES[i];
+            typeButtons.add(add(new ToggleButton(id(), cx + i * (tw + 2), 64, tw, 20, label, s.action == TYPES[i])));
         }
 
-        // Action detail
+        // Action detail, in its own box: label, value + control, hint.
         choose = valuePrev = valueNext = valueLabel = null;
         command = null;
+        int inX = x0 + 4, inW = leftW - 8, rowY = DETAIL_Y + 13;
         switch (s.action) {
             case KEYBIND:
-                choose = add(new GuiButton(id(), cx + fieldW - 64, 112, 64, 20, "Choose..."));
+                choose = add(new GuiButton(id(), inX + inW - 64, rowY, 64, 20, "Choose..."));
                 break;
             case COMMAND:
-                command = new GuiTextField(fontRendererObj, cx, 114, fieldW, 16);
+                command = new GuiTextField(fontRendererObj, inX + 1, rowY + 2, inW - 2, 16);
                 command.setMaxStringLength(100);
                 command.setText(s.value);
                 break;
             case HOTBAR:
-            case BUILTIN:
-                valuePrev = add(new GuiButton(id(), cx, 112, 20, 20, "<"));
-                valueLabel = add(new GuiButton(id(), cx + 22, 112, fieldW - 44, 20, valueText()));
-                valueNext = add(new GuiButton(id(), cx + fieldW - 20, 112, 20, 20, ">"));
+                valuePrev = add(new GuiButton(id(), inX, rowY, 20, 20, "<"));
+                valueLabel = add(new GuiButton(id(), inX + 22, rowY, 80, 20, valueText()));
+                valueNext = add(new GuiButton(id(), inX + 104, rowY, 20, 20, ">"));
                 break;
+            default:
+                break; // a starter built-in action: shown, not editable here
         }
 
-        // Press style (keybinds only)
-        boolean keybind = s.action == RadialSlice.ActionType.KEYBIND;
-        int pw = (fieldW - 4) / 3;
-        pressOnce = add(new ToggleButton(id(), cx, 136, pw, 20, "Press once", s.press == RadialSlice.PressMode.ONCE));
-        pressHold = add(
-            new ToggleButton(id(), cx + pw + 2, 136, pw, 20, "Hold", s.press == RadialSlice.PressMode.HOLD));
-        holdTime = add(new GuiButton(id(), cx + 2 * (pw + 2), 136, pw, 20, String.format("%.1f s", s.holdSeconds)));
-        pressOnce.enabled = pressHold.enabled = keybind;
-        holdTime.enabled = keybind && s.press == RadialSlice.PressMode.HOLD;
-
-        // Colour
+        // Highlight colour: wheel on the left, swatches beside it.
+        int colourY = 18 + 98 + 16;
+        wheel = add(new ColourWheel(id(), rightX + 4, colourY, 44));
+        wheel.marker = presetIndex(s.color) < 0 ? s.color : -1;
         swatches.clear();
+        int sx = rightX + 4 + 44 + 6, size = 14;
+        int perRow = Math.max(1, Math.min(COLORS.length, (rightX + rightW - 4 - sx + 2) / (size + 2)));
         for (int i = 0; i < COLORS.length; i++) {
-            swatches.add(add(new SwatchButton(id(), cx + i * 24, 160, 20, COLORS[i], COLORS[i] == s.color)));
+            swatches.add(
+                add(
+                    new SwatchButton(
+                        id(),
+                        sx + i % perRow * (size + 2),
+                        colourY + i / perRow * (size + 2),
+                        size,
+                        COLORS[i],
+                        COLORS[i] == s.color)));
         }
-
-        // Groups (first few; the group editor manages the rest)
-        groupToggles.clear();
-        shownGroups = new ArrayList<>(RadialStore.INSTANCE.groups());
-        int gy = 120;
-        for (int i = 0; i < Math.min(MAX_GROUP_TOGGLES, shownGroups.size()); i++) {
-            RadialGroup g = shownGroups.get(i);
-            boolean in = groupIds.contains(g.id);
-            ToggleButton t = add(
-                new ToggleButton(
-                    id(),
-                    rightX + 4,
-                    gy + 12 + i * 22,
-                    rightW - 8,
-                    20,
-                    fit((in ? "In: " : "Add to: ") + g.name, rightW - 16),
-                    in));
-            groupToggles.add(t);
-        }
+        swatchRows = (COLORS.length + perRow - 1) / perRow;
 
         cancel = add(new GuiButton(id(), width / 2 - 104, height - 26, 100, 20, "Cancel"));
         save = add(new GuiButton(id(), width / 2 + 4, height - 26, 100, 20, "Save slice"));
+    }
+
+    static int presetIndex(int rgb) {
+        for (int i = 0; i < COLORS.length; i++) if (COLORS[i] == rgb) return i;
+        return -1;
+    }
+
+    static String colourName(int rgb) {
+        int i = presetIndex(rgb);
+        return i < 0 ? "Custom colour" : COLOR_NAMES[i];
     }
 
     private <T extends GuiButton> T add(T b) {
@@ -197,9 +181,7 @@ public class GuiSliceEditor extends RadialScreen {
     }
 
     private String valueText() {
-        if (s.action == RadialSlice.ActionType.HOTBAR) return "Slot " + Math.max(1, parseSlot());
-        BuiltinAction a = BuiltinAction.byName(s.value);
-        return a == null ? "Choose" : a.label;
+        return "Slot " + Math.max(1, parseSlot());
     }
 
     private int parseSlot() {
@@ -253,13 +235,11 @@ public class GuiSliceEditor extends RadialScreen {
             mc.displayGuiScreen(new GuiItemIconPicker(this, icon -> s.icon = icon));
             return;
         } else if (typeButtons.contains(b)) {
-            RadialSlice.ActionType t = RadialSlice.ActionType.values()[typeButtons.indexOf(b)];
+            RadialSlice.ActionType t = TYPES[typeButtons.indexOf(b)];
             if (t != s.action) {
                 s.action = t;
-                s.value = t == RadialSlice.ActionType.HOTBAR ? "1"
-                    : t == RadialSlice.ActionType.BUILTIN ? BuiltinAction.SCREENSHOT.name() : "";
+                s.value = t == RadialSlice.ActionType.HOTBAR ? "1" : "";
                 if (t == RadialSlice.ActionType.HOTBAR) autoNameFrom("Slot 1");
-                if (t == RadialSlice.ActionType.BUILTIN) autoNameFrom(BuiltinAction.SCREENSHOT.label);
             }
         } else if (b == choose) {
             mc.displayGuiScreen(new GuiKeybindPicker(this, s.value, id -> {
@@ -270,33 +250,34 @@ public class GuiSliceEditor extends RadialScreen {
             return;
         } else if (b == valuePrev || b == valueNext || b == valueLabel) {
             int dir = b == valuePrev ? -1 : 1;
-            if (s.action == RadialSlice.ActionType.HOTBAR) {
-                s.value = String.valueOf((parseSlot() - 1 + dir + 9) % 9 + 1);
-                autoNameFrom("Slot " + s.value);
-            } else {
-                BuiltinAction[] all = BuiltinAction.values();
-                BuiltinAction cur = BuiltinAction.byName(s.value);
-                int i = cur == null ? 0 : (cur.ordinal() + dir + all.length) % all.length;
-                s.value = all[i].name();
-                autoNameFrom(all[i].label);
-            }
-        } else if (b == pressOnce) {
-            s.press = RadialSlice.PressMode.ONCE;
-        } else if (b == pressHold) {
-            s.press = RadialSlice.PressMode.HOLD;
-        } else if (b == holdTime) {
-            int i = 0;
-            while (i < HOLD_TIMES.length && HOLD_TIMES[i] <= s.holdSeconds + 0.01f) i++;
-            s.holdSeconds = HOLD_TIMES[i % HOLD_TIMES.length];
+            s.value = String.valueOf((parseSlot() - 1 + dir + 9) % 9 + 1);
+            autoNameFrom("Slot " + s.value);
+        } else if (b == wheel) {
+            // No rebuild: the wheel keeps the press so dragging carries on from here.
+            s.color = wheel.picked;
+            wheel.marker = s.color;
+            for (SwatchButton sw : swatches) sw.on = false;
+            return;
         } else if (swatches.contains(b)) {
             s.color = ((SwatchButton) b).rgb;
-        } else if (groupToggles.contains(b)) {
-            RadialGroup g = shownGroups.get(groupToggles.indexOf(b));
-            if (groupIds.contains(g.id)) groupIds.remove(g.id);
-            else if (g.slices.size() < RadialGroup.MAX_SLICES || g.slices.contains(s.id)) groupIds.add(g.id);
-            else error = "\"" + g.name + "\" is full (" + RadialGroup.MAX_SLICES + " slices)";
         }
         rebuild();
+    }
+
+    @Override
+    protected void mouseClickMove(int x, int y, int button, long time) {
+        if (wheel != null && wheel.dragging) {
+            s.color = wheel.drag(x, y);
+            wheel.marker = s.color;
+            for (SwatchButton sw : swatches) sw.on = false;
+        }
+    }
+
+    @Override
+    protected void mouseMovedOrUp(int x, int y, int state) {
+        boolean wasDragging = state == 0 && wheel != null && wheel.dragging;
+        super.mouseMovedOrUp(x, y, state);
+        if (wasDragging) wheel.dragging = false;
     }
 
     private void trySave() {
@@ -315,7 +296,6 @@ public class GuiSliceEditor extends RadialScreen {
         if (s.name.isEmpty()) s.name = "Slice";
         RadialStore store = RadialStore.INSTANCE;
         store.putSlice(s);
-        store.setMembership(s.id, groupIds);
         store.save();
         close();
     }
@@ -324,37 +304,59 @@ public class GuiSliceEditor extends RadialScreen {
     protected void drawContent(int mouseX, int mouseY, float pt) {
         centered(isNew ? "New slice" : "Edit slice", width / 2, 6, 0xFFFFFF);
         label("Name", x0, 24, GREY);
-        label("Icon", x0, 48, GREY);
-        label("Action", x0, 94, GREY);
-        String detail = s.action == RadialSlice.ActionType.KEYBIND ? "Control"
-            : s.action == RadialSlice.ActionType.COMMAND ? "Send"
-                : s.action == RadialSlice.ActionType.HOTBAR ? "Slot" : "Do";
-        label(detail, x0, 118, GREY);
-        label("Use", x0, 142, GREY);
-        label("Colour", x0, 166, GREY);
-        if (s.action == RadialSlice.ActionType.KEYBIND) {
-            KeyBinding kb = RadialActions.findKeyBinding(s.value);
-            String text = kb == null ? "Nothing chosen"
-                : I18n.format(kb.getKeyCategory()) + " > " + I18n.format(kb.getKeyDescription());
-            label(fit(text, leftW - labelW - 70), x0 + labelW, 118, kb == null ? GREY : YELLOW);
+        label("Icon", x0, 46, GREY);
+        label("Action", x0, 70, GREY);
+
+        panel(x0, DETAIL_Y, leftW, DETAIL_H);
+        int inX = x0 + 4, inW = leftW - 8;
+        String hint;
+        switch (s.action) {
+            case KEYBIND: {
+                label("Control option", inX, DETAIL_Y + 3, GREY);
+                KeyBinding kb = RadialActions.findKeyBinding(s.value);
+                String text = kb == null ? "Nothing chosen"
+                    : GuiKeybindPicker.modOf(kb) + " \u203A " + I18n.format(kb.getKeyDescription());
+                drawWrapped(text, inX, DETAIL_Y + 15, inW - 70, kb == null ? GREY : YELLOW);
+                hint = "Any keybind from Options > Controls, from any mod. Works even if it has no key.";
+                break;
+            }
+            case COMMAND:
+                label("Chat command", inX, DETAIL_Y + 3, GREY);
+                hint = "Sent as if you typed it in chat.";
+                break;
+            case HOTBAR:
+                label("Hotbar slot", inX, DETAIL_Y + 3, GREY);
+                hint = "Selects that hotbar slot.";
+                break;
+            default:
+                label("Built-in", inX, DETAIL_Y + 3, GREY);
+                label(fit(RadialActions.describe(s), inW), inX, DETAIL_Y + 19, YELLOW);
+                hint = "A starter action. Pick an action type above to change it.";
+                break;
         }
+        label(fit(hint, inW), inX, DETAIL_Y + DETAIL_H - 12, 0x9A9A9A);
 
         // Preview: the slice as it looks when aimed at.
         panel(rightX, 18, rightW, 98);
-        label("Preview", rightX + 4, 22, GREY);
+        label("Preview (aimed at)", rightX + 4, 22, GREY);
         int pcx = rightX + rightW / 2, pcy = 18 + 98 + 30;
         RadialRenderer.drawSector(pcx, pcy, 100, 52, -90 - 26, -90 + 26, s.color, 235);
         RadialRenderer.drawIcon(mc, s.icon, pcx, pcy - 82, 16, 0xFFFF55, scaleFactor(mc));
         centered(fit(name == null ? s.name : name.getText(), rightW - 16), pcx, pcy - 68, YELLOW);
         centered(fit(RadialActions.describe(s), rightW - 8), pcx, 104, 0xD0D0D0);
 
-        if (!shownGroups.isEmpty()) label("Groups", rightX + 4, 122, GREY);
-        if (shownGroups.size() > MAX_GROUP_TOGGLES) {
-            label(
-                fit("+" + (shownGroups.size() - MAX_GROUP_TOGGLES) + " more: use the group editor", rightW),
-                rightX + 4,
-                122 + 12 + MAX_GROUP_TOGGLES * 22,
-                GREY);
+        label("Highlight colour", rightX + 4, 18 + 98 + 5, GREY);
+        label(fit(colourName(s.color), rightW - 54), rightX + 4 + 44 + 6, 18 + 98 + 16 + swatchRows * 16 + 2, GREY);
+    }
+
+    /** Up to two lines, cut to fit. */
+    private void drawWrapped(String text, int x, int y, int w, int color) {
+        @SuppressWarnings("unchecked")
+        List<String> lines = fontRendererObj.listFormattedStringToWidth(text, w);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            String line = lines.get(i);
+            if (i == 1 && lines.size() > 2) line = fit(line + "...", w);
+            label(line, x, y + i * 10, color);
         }
     }
 

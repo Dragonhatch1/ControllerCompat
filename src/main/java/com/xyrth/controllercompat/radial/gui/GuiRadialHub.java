@@ -35,7 +35,9 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
     private final List<GuiButton> sliceDeletes = new ArrayList<>();
     private Object pendingDelete;
 
-    private int colW, leftX, rightX, listTop, listBottom;
+    private static final int SEARCH_W = 80;
+
+    private int colL, colR, leftX, rightX, listTop, listBottom;
 
     public GuiRadialHub(GuiScreen parent) {
         super(parent);
@@ -43,19 +45,40 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
 
     @Override
     protected void build() {
-        colW = Math.min(200, (width - 30) / 2);
-        leftX = width / 2 - colW - 5;
-        rightX = width / 2 + 5;
-        listTop = 48;
+        // The slices column is wider than the groups column, to fit its search box and New slice button.
+        int avail = width - 30;
+        colL = Math.min(200, avail * 4 / 9);
+        colR = Math.min(250, avail - colL);
+        leftX = width / 2 - (colL + colR + 10) / 2;
+        rightX = leftX + colL + 10;
+        // Search sits between "Current Slices" and New slice, as in the mockup; on narrow screens it gets its own row.
+        int searchX = rightX + 6 + fontRendererObj.getStringWidth("Current Slices") + 6;
+        int room = rightX + colR - 68 - searchX, searchY = 24;
+        int searchW = Math.min(SEARCH_W, room);
+        int newSliceX = rightX + colR - 62;
+        if (room >= 50) {
+            // Stretch the search box halfway into the gap before New slice, then pull New slice in to sit 3 px
+            // from the box's border (the text field draws a 1 px border just outside its width).
+            int gap = newSliceX - (searchX + searchW + 1);
+            searchW += gap / 2;
+            newSliceX = searchX + searchW + 1 + 3;
+        }
+        if (room < 50) {
+            searchX = rightX + 6;
+            searchW = Math.min(SEARCH_W + 40, colR - 12);
+            searchY = 44;
+        }
+        listTop = searchY == 24 ? 48 : 64;
         listBottom = height - 58;
         int rows = Math.max(1, (listBottom - listTop) / ROW_H);
 
-        newGroup = add(new GuiButton(id(), leftX + colW - 70, 22, 70, 20, "New group"));
-        newSlice = add(new GuiButton(id(), rightX + colW - 62, 22, 62, 20, "New slice"));
-        if (search == null) search = new GuiTextField(fontRendererObj, rightX + 40, 24, colW - 108, 16);
+        newGroup = add(new GuiButton(id(), leftX + colL - 70, 22, 70, 20, "New group"));
+        newSlice = add(new GuiButton(id(), newSliceX, 22, 62, 20, "New slice"));
+        if (search == null) search = new GuiTextField(fontRendererObj, searchX, searchY, searchW, 16);
         else {
-            search.xPosition = rightX + 40;
-            search.width = colW - 108;
+            search.xPosition = searchX;
+            search.yPosition = searchY;
+            search.width = searchW;
         }
         search.setMaxStringLength(40);
 
@@ -69,12 +92,11 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
             RadialGroup g = shownGroups.get(i);
             int y = listTop + i * ROW_H;
             String btn = g.button == null ? "no button" : g.button.label;
-            groupRows
-                .add(add(new GuiButton(id(), leftX + 4, y, colW - 52, 20, fit(g.name + "  [" + btn + "]", colW - 60))));
-            groupDeletes.add(add(new GuiButton(id(), leftX + colW - 46, y, 42, 20, "Delete")));
+            groupRows.add(add(new GuiButton(id(), leftX + 4, y, colL - 52, 20, fit(g.name + "  [" + btn + "]", colL - 60))));
+            groupDeletes.add(add(new GuiButton(id(), leftX + colL - 46, y, 42, 20, "Delete")));
         }
         gPrev = add(new GuiButton(id(), leftX + 4, listBottom + 2, 20, 20, "<"));
-        gNext = add(new GuiButton(id(), leftX + colW - 24, listBottom + 2, 20, 20, ">"));
+        gNext = add(new GuiButton(id(), leftX + colL - 24, listBottom + 2, 20, 20, ">"));
         gPrev.visible = gNext.visible = groupPager.pages() > 1;
 
         // Slices (filtered by the search box)
@@ -95,13 +117,13 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
         for (int i = 0; i < shownSlices.size(); i++) {
             RadialSlice s = shownSlices.get(i);
             int y = listTop + i * ROW_H;
-            IconButton b = new IconButton(id(), rightX + 4, y, colW - 52, 20, s.icon, fit(s.name, colW - 84), false);
+            IconButton b = new IconButton(id(), rightX + 4, y, colR - 52, 20, s.icon, fit(s.name, colR - 84), false);
             if (!RadialActions.isAvailable(s)) b.iconColor = 0x7A7A7A;
             sliceRows.add(add(b));
-            sliceDeletes.add(add(new GuiButton(id(), rightX + colW - 46, y, 42, 20, "Delete")));
+            sliceDeletes.add(add(new GuiButton(id(), rightX + colR - 46, y, 42, 20, "Delete")));
         }
         sPrev = add(new GuiButton(id(), rightX + 4, listBottom + 2, 20, 20, "<"));
-        sNext = add(new GuiButton(id(), rightX + colW - 24, listBottom + 2, 20, 20, ">"));
+        sNext = add(new GuiButton(id(), rightX + colR - 24, listBottom + 2, 20, 20, ">"));
         sPrev.visible = sNext.visible = slicePager.pages() > 1;
 
         done = add(new GuiButton(id(), width / 2 - 75, height - 28, 150, 20, "Done"));
@@ -110,6 +132,11 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
     private GuiButton add(GuiButton b) {
         buttonList.add(b);
         return b;
+    }
+
+    @Override
+    protected String placeholder(GuiTextField field) {
+        return field == search ? "Search" : null;
     }
 
     @Override
@@ -206,15 +233,14 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
     @Override
     protected void drawContent(int mouseX, int mouseY, float pt) {
         centered("Radial Menus", width / 2, 6, 0xFFFFFF);
-        panel(leftX, 18, colW, listBottom - 18 + 26);
-        panel(rightX, 18, colW, listBottom - 18 + 26);
-        label("Groups", leftX + 6, 28, 0xFFFFFF);
-        label("Slices", rightX + 6, 28, 0xFFFFFF);
-        if (shownGroups.isEmpty()) centered("No groups yet", leftX + colW / 2, listTop + 6, GREY);
-        if (shownSlices.isEmpty())
-            centered(searchText.isEmpty() ? "No slices yet" : "No match", rightX + colW / 2, listTop + 6, GREY);
-        if (groupPager.pages() > 1) centered(groupPager.label(), leftX + colW / 2, listBottom + 8, GREY);
-        if (slicePager.pages() > 1) centered(slicePager.label(), rightX + colW / 2, listBottom + 8, GREY);
+        panel(leftX, 18, colL, listBottom - 18 + 26);
+        panel(rightX, 18, colR, listBottom - 18 + 26);
+        label("Current Groups", leftX + 6, 28, 0xFFFFFF);
+        label("Current Slices", rightX + 6, 28, 0xFFFFFF);
+        if (shownGroups.isEmpty()) centered("No groups yet", leftX + colL / 2, listTop + 6, GREY);
+        if (shownSlices.isEmpty()) centered(searchText.isEmpty() ? "No slices yet" : "No match", rightX + colR / 2, listTop + 6, GREY);
+        if (groupPager.pages() > 1) centered(groupPager.label(), leftX + colL / 2, listBottom + 8, GREY);
+        if (slicePager.pages() > 1) centered(slicePager.label(), rightX + colR / 2, listBottom + 8, GREY);
     }
 
     @Override
@@ -224,13 +250,11 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
         String info = null;
         if (h != null && groupRows.contains(h)) {
             RadialGroup g = shownGroups.get(groupRows.indexOf(h));
-            info = g.slices.size() + " slices · "
-                + (g.open == RadialGroup.OpenMode.HOLD_RELEASE ? "hold, aim, release" : "press to open, A to use");
+            info = g.slices.size() + " slices · " + (g.open == RadialGroup.OpenMode.HOLD_RELEASE ? "hold, aim, release" : "press to open, A to use");
         } else if (h != null && sliceRows.contains(h)) {
             RadialSlice s = shownSlices.get(sliceRows.indexOf(h));
             List<String> used = RadialStore.INSTANCE.groupsUsing(s.id);
-            info = RadialActions.describe(s)
-                + (used.isEmpty() ? " · not in a group" : " · in " + String.join(", ", used));
+            info = RadialActions.describe(s) + (used.isEmpty() ? " · not in a group" : " · in " + String.join(", ", used));
         }
         if (info != null) centered(fit(info, width - 20), width / 2, height - 42, GREY);
     }

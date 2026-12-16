@@ -5,10 +5,14 @@ import java.util.List;
 
 import com.xyrth.controllercompat.input.GamepadButton;
 
-/** A radial menu: 2 to {@link #MAX_SLICES} slices (slice 1 at the top, then clockwise) on one controller button. */
+/**
+ * A radial menu: up to {@link #MAX_SLICES} slices (slice 1 at the top, then clockwise) on one controller button. A
+ * group can be saved with no slices; it only opens once it has at least {@link #MIN_SLICES}.
+ */
 public class RadialGroup {
 
-    public static final int MIN_SLICES = 2;
+    /** Fewest slices a group needs to open in game (an empty group leaves its button doing its normal job). */
+    public static final int MIN_SLICES = 1;
     public static final int MAX_SLICES = 10;
 
     public enum OpenMode {

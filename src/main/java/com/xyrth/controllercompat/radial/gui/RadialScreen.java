@@ -4,9 +4,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.client.renderer.OpenGlHelper;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
 
 import com.xyrth.controllercompat.radial.RadialRenderer;
 
@@ -107,6 +109,11 @@ public abstract class RadialScreen extends GuiScreen {
 
     protected void onTextChanged(GuiTextField field) {}
 
+    /** Grey text shown in a field while it's empty and not being typed in; null for none. */
+    protected String placeholder(GuiTextField field) {
+        return null;
+    }
+
     /** Wheel or right stick: +1 = up. */
     protected void onWheel(int notches) {}
 
@@ -114,7 +121,19 @@ public abstract class RadialScreen extends GuiScreen {
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         drawContent(mouseX, mouseY, partialTicks);
-        for (GuiTextField f : textFields()) f.drawTextBox();
+        for (GuiTextField f : textFields()) {
+            f.drawTextBox();
+            // Grey hint text in an empty, unfocused field (vanilla text fields have none).
+            String hint = placeholder(f);
+            if (hint != null && !f.isFocused() && f.getText()
+                .isEmpty()) {
+                fontRendererObj.drawString(
+                    fontRendererObj.trimStringToWidth(hint, f.width - 8),
+                    f.xPosition + 4,
+                    f.yPosition + (f.height - 8) / 2,
+                    0x707070);
+            }
+        }
         super.drawScreen(mouseX, mouseY, partialTicks);
         drawOverlay(mouseX, mouseY);
     }
@@ -159,9 +178,7 @@ public abstract class RadialScreen extends GuiScreen {
     protected GuiButton hoveredButton(int mouseX, int mouseY) {
         for (Object o : buttonList) {
             GuiButton b = (GuiButton) o;
-            if (b.visible && mouseX >= b.xPosition
-                && mouseY >= b.yPosition
-                && mouseX < b.xPosition + b.width
+            if (b.visible && mouseX >= b.xPosition && mouseY >= b.yPosition && mouseX < b.xPosition + b.width
                 && mouseY < b.yPosition + b.height) return b;
         }
         return null;
@@ -185,22 +202,45 @@ public abstract class RadialScreen extends GuiScreen {
 
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
-            super.drawButton(mc, mouseX, mouseY);
+            if (visible && width > WIDE) drawWide(mc, mouseX, mouseY);
+            else super.drawButton(mc, mouseX, mouseY);
             if (visible && on) {
                 drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0x607E89C8);
                 drawRect(xPosition, yPosition, xPosition + width, yPosition + 1, 0xFFFFFFFF);
                 drawRect(xPosition, yPosition + height - 1, xPosition + width, yPosition + height, 0xFFFFFFFF);
                 drawRect(xPosition, yPosition, xPosition + 1, yPosition + height, 0xFFFFFFFF);
                 drawRect(xPosition + width - 1, yPosition, xPosition + width, yPosition + height, 0xFFFFFFFF);
-                drawCenteredString(
-                    mc.fontRenderer,
-                    displayString,
-                    xPosition + width / 2,
-                    yPosition + (height - 8) / 2,
+                drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2,
                     0xFFFF55);
             }
         }
+
+        private void drawWide(Minecraft mc, int mouseX, int mouseY) {
+            mc.getTextureManager()
+                .bindTexture(buttonTextures);
+            GL11.glColor4f(1f, 1f, 1f, 1f);
+            field_146123_n = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
+            int v = 46 + getHoverState(field_146123_n) * 20;
+            GL11.glEnable(GL11.GL_BLEND);
+            OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
+            int end = 100;
+            drawTexturedModalRect(xPosition, yPosition, 0, v, end, height); // left end
+            for (int x = xPosition + end; x < xPosition + width - end; x += 196) { // middle, from the plain centre
+                drawTexturedModalRect(x, yPosition, 2, v, Math.min(196, xPosition + width - end - x), height);
+            }
+            drawTexturedModalRect(xPosition + width - end, yPosition, 200 - end, v, end, height); // right end
+            mouseDragged(mc, mouseX, mouseY);
+            int color = !enabled ? 0xA0A0A0 : field_146123_n ? 0xFFFFA0 : 0xE0E0E0;
+            drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2, color);
+        }
     }
+
+    /**
+     * Vanilla's button texture is 200 px wide and GuiButton draws it as two halves, so a button wider than 400 px
+     * reaches past the texture into the rest of widgets.png (the white block in wide rows). Wide buttons are drawn as
+     * a left end, a tiled middle and a right end instead.
+     */
+    static final int WIDE = 400;
 
     /** A button showing a slice icon (built-in or item), optionally with a text label to its right. */
     public static class IconButton extends ToggleButton {
@@ -226,7 +266,11 @@ public abstract class RadialScreen extends GuiScreen {
             RadialRenderer.drawIcon(mc, icon, ix, iy, 14, on ? 0xFFFF55 : iconColor, scaleFactor(mc));
             if (hasText) {
                 int color = !enabled ? 0xA0A0A0 : on ? 0xFFFF55 : iconColor == 0xFFFFFF ? 0xE0E0E0 : iconColor;
-                mc.fontRenderer.drawStringWithShadow(text, xPosition + 4 + 16 + 4, yPosition + (height - 8) / 2, color);
+                mc.fontRenderer.drawStringWithShadow(
+                    text,
+                    xPosition + 4 + 16 + 4,
+                    yPosition + (height - 8) / 2,
+                    color);
             }
         }
     }
@@ -246,8 +290,7 @@ public abstract class RadialScreen extends GuiScreen {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition
-                && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             int border = on ? 0xFFFFFFFF : hover ? 0xFFA0A0A0 : 0xFF000000;
             drawRect(xPosition, yPosition, xPosition + width, yPosition + height, border);
