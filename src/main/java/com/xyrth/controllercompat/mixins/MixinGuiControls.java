@@ -72,6 +72,13 @@ public abstract class MixinGuiControls extends GuiScreen {
     /** "Radial Menus..." in the empty slot right of the Touchscreen option button. */
     @Inject(method = "initGui", at = @At("TAIL"))
     private void controllercompat$addRadialButton(CallbackInfo ci) {
-        buttonList.add(new GuiButton(RADIAL_BUTTON_ID, width / 2 + 5, 42, 150, 20, I18n.format("controllercompat.controls.radial")));
+        buttonList.add(
+            new GuiButton(
+                RADIAL_BUTTON_ID,
+                width / 2 + 5,
+                42,
+                150,
+                20,
+                I18n.format("controllercompat.controls.radial")));
     }
 }

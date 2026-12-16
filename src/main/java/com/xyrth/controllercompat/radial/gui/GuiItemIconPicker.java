@@ -163,7 +163,8 @@ public class GuiItemIconPicker extends RadialScreen implements NavEdgeHandler {
         if ((up || left) && pager.turn(-1)) {
             rebuild();
             int lastRow = (cells.size() + cols - 1) / cols - 1;
-            return new int[] { left ? x0 + (cols - 1) * CELL + CELL / 2 : x, gridTop + (left ? row : lastRow) * CELL + CELL / 2 };
+            return new int[] { left ? x0 + (cols - 1) * CELL + CELL / 2 : x,
+                gridTop + (left ? row : lastRow) * CELL + CELL / 2 };
         }
         return null;
     }
@@ -203,7 +204,8 @@ public class GuiItemIconPicker extends RadialScreen implements NavEdgeHandler {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             if (hover) drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0x807E89C8);
             RadialRenderer.drawItem(mc, stack, xPosition + 2, yPosition + 2);

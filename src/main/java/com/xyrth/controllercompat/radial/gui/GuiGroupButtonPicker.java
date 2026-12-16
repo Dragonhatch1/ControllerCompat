@@ -22,23 +22,18 @@ import com.xyrth.controllercompat.radial.RadialStore;
 public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
 
     /** Button positions on a 470x330 drawing (the mockup), scaled to fit. x, y, w, h, round. */
-    private static final Object[][] LAYOUT = {
-        { GamepadButton.LEFT_TRIGGER, 95, 30, 56, 26, false, "LT" },
+    private static final Object[][] LAYOUT = { { GamepadButton.LEFT_TRIGGER, 95, 30, 56, 26, false, "LT" },
         { GamepadButton.LEFT_BUMPER, 95, 58, 70, 18, false, "LB" },
         { GamepadButton.RIGHT_TRIGGER, 319, 30, 56, 26, false, "RT" },
         { GamepadButton.RIGHT_BUMPER, 305, 58, 70, 18, false, "RB" },
         { GamepadButton.BACK, 190, 112, 36, 20, false, "View" },
-        { GamepadButton.START, 244, 112, 36, 20, false, "Menu" },
-        { GamepadButton.GUIDE, 219, 74, 32, 26, true, "" },
+        { GamepadButton.START, 244, 112, 36, 20, false, "Menu" }, { GamepadButton.GUIDE, 219, 74, 32, 26, true, "" },
         { GamepadButton.DPAD_UP, 166, 156, 28, 28, false, "^" },
         { GamepadButton.DPAD_DOWN, 166, 212, 28, 28, false, "v" },
         { GamepadButton.DPAD_LEFT, 138, 184, 28, 28, false, "<" },
-        { GamepadButton.DPAD_RIGHT, 194, 184, 28, 28, false, ">" },
-        { GamepadButton.Y, 330, 100, 30, 30, true, "Y" },
-        { GamepadButton.X, 300, 130, 30, 30, true, "X" },
-        { GamepadButton.B, 360, 130, 30, 30, true, "B" },
-        { GamepadButton.A, 330, 160, 30, 30, true, "A" },
-        { GamepadButton.LEFT_STICK, 107, 115, 40, 40, true, "L3" },
+        { GamepadButton.DPAD_RIGHT, 194, 184, 28, 28, false, ">" }, { GamepadButton.Y, 330, 100, 30, 30, true, "Y" },
+        { GamepadButton.X, 300, 130, 30, 30, true, "X" }, { GamepadButton.B, 360, 130, 30, 30, true, "B" },
+        { GamepadButton.A, 330, 160, 30, 30, true, "A" }, { GamepadButton.LEFT_STICK, 107, 115, 40, 40, true, "L3" },
         { GamepadButton.RIGHT_STICK, 270, 178, 40, 40, true, "R3" } };
 
     private final RadialGroup g;
@@ -75,17 +70,41 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
         pads.clear();
         for (Object[] e : LAYOUT) {
             GamepadButton b = (GamepadButton) e[0];
-            PadButton p = new PadButton(id(), ox + Math.round((Integer) e[1] * scale), oy + Math.round((Integer) e[2] * scale),
-                Math.max(10, Math.round((Integer) e[3] * scale)), Math.max(10, Math.round((Integer) e[4] * scale)),
-                (String) e[6], (Boolean) e[5], b, b == selected);
+            PadButton p = new PadButton(
+                id(),
+                ox + Math.round((Integer) e[1] * scale),
+                oy + Math.round((Integer) e[2] * scale),
+                Math.max(10, Math.round((Integer) e[3] * scale)),
+                Math.max(10, Math.round((Integer) e[4] * scale)),
+                (String) e[6],
+                (Boolean) e[5],
+                b,
+                b == selected);
             pads.add(add(p));
         }
 
-        listen = add(new ToggleButton(id(), rx, 20, rw, 20, capturing ? "Press a button now..." : "Press a button to pick it", capturing));
+        listen = add(
+            new ToggleButton(
+                id(),
+                rx,
+                20,
+                rw,
+                20,
+                capturing ? "Press a button now..." : "Press a button to pick it",
+                capturing));
         none = add(new GuiButton(id(), rx, 44, rw, 20, "No button"));
         boolean conflict = conflictText() != null;
-        keepBoth = add(new ToggleButton(id(), rx + 4, 128, rw - 8, 20, "Keep both (tap / hold)", sharing == RadialGroup.Sharing.TAP_AND_HOLD));
-        replace = add(new ToggleButton(id(), rx + 4, 150, rw - 8, 20, "Replace", sharing == RadialGroup.Sharing.REPLACE));
+        keepBoth = add(
+            new ToggleButton(
+                id(),
+                rx + 4,
+                128,
+                rw - 8,
+                20,
+                "Keep both (tap / hold)",
+                sharing == RadialGroup.Sharing.TAP_AND_HOLD));
+        replace = add(
+            new ToggleButton(id(), rx + 4, 150, rw - 8, 20, "Replace", sharing == RadialGroup.Sharing.REPLACE));
         keepBoth.visible = replace.visible = conflict;
         cancel = add(new GuiButton(id(), rx, height - 26, rw / 2 - 2, 20, "Cancel"));
         assign = add(new GuiButton(id(), rx + rw / 2 + 2, height - 26, rw / 2 - 2, 20, "Assign"));
@@ -100,7 +119,8 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
     private String conflictText() {
         if (selected == null) return null;
         List<String> uses = new ArrayList<>();
-        for (BindingManager.Binding b : BindingManager.INSTANCE.bindingsOn(selected)) uses.add(I18n.format(b.keyBinding.getKeyDescription()));
+        for (BindingManager.Binding b : BindingManager.INSTANCE.bindingsOn(selected))
+            uses.add(I18n.format(b.keyBinding.getKeyDescription()));
         return uses.isEmpty() ? null : String.join(", ", uses);
     }
 
@@ -157,8 +177,10 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
 
         int y = 70;
         label("Selected", rx, y, GREY);
-        String name = selected == null ? "No button" : selected == GamepadButton.BACK ? "View (Back)"
-            : selected == GamepadButton.START ? "Menu (Start)" : selected == GamepadButton.GUIDE ? "Xbox button" : selected.label;
+        String name = selected == null ? "No button"
+            : selected == GamepadButton.BACK ? "View (Back)"
+                : selected == GamepadButton.START ? "Menu (Start)"
+                    : selected == GamepadButton.GUIDE ? "Xbox button" : selected.label;
         label(name, rx, y + 12, YELLOW);
         String conflict = conflictText();
         RadialGroup other = otherGroup();
@@ -170,7 +192,8 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
         }
         if (conflict != null) {
             panel(rx, 124, rw, 50);
-            String tap = sharing == RadialGroup.Sharing.TAP_AND_HOLD ? "Tap = " + conflict + ", hold = menu" : conflict + " loses this button";
+            String tap = sharing == RadialGroup.Sharing.TAP_AND_HOLD ? "Tap = " + conflict + ", hold = menu"
+                : conflict + " loses this button";
             label(fit(tap, rw), rx, 178, GREY);
         }
         if (capturing) label("Waiting for your controller...", rx, height - 40, YELLOW);
@@ -212,7 +235,8 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             int fill = on ? 0x7E89C8 : hover ? 0x5A5A70 : 0x2C2C2C;
             int border = on ? 0xFFFFFF : hover ? 0xA0A0A0 : 0x000000;
@@ -222,10 +246,19 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
                 RadialRenderer.drawSector(cx, cy, r - 1.5f, 0, 0, 360, fill, 255);
             } else {
                 drawRect(xPosition, yPosition, xPosition + width, yPosition + height, 0xFF000000 | border);
-                drawRect(xPosition + 1, yPosition + 1, xPosition + width - 1, yPosition + height - 1, 0xFF000000 | fill);
+                drawRect(
+                    xPosition + 1,
+                    yPosition + 1,
+                    xPosition + width - 1,
+                    yPosition + height - 1,
+                    0xFF000000 | fill);
             }
             if (!displayString.isEmpty()) {
-                drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2,
+                drawCenteredString(
+                    mc.fontRenderer,
+                    displayString,
+                    xPosition + width / 2,
+                    yPosition + (height - 8) / 2,
                     on ? 0xFFFF55 : 0xFFFFFF);
             }
         }

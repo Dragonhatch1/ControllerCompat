@@ -18,8 +18,8 @@ import net.minecraft.util.MovementInputFromOptions;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-import com.xyrth.controllercompat.ControllerConfig;
 import com.xyrth.controllercompat.ControllerCompat;
+import com.xyrth.controllercompat.ControllerConfig;
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.binding.BindingManager.Binding;
 import com.xyrth.controllercompat.binding.ControllerAction;
@@ -345,7 +345,8 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
     @Override
     public void onConnectionChanged(boolean connected, String name) {
         if (!ControllerConfig.announceConnection) return;
-        pendingMessage = connected ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
+        pendingMessage = connected
+            ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
             : EnumChatFormatting.YELLOW + "Controller disconnected: " + EnumChatFormatting.WHITE + name;
         if (!connected) sneakToggled = false;
     }

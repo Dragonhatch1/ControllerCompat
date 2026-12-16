@@ -1,13 +1,11 @@
 package com.xyrth.controllercompat.client.gui.config;
 
+import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.resources.I18n;
 
 import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.ControllerConfig;
-
-import net.minecraft.client.gui.GuiButton;
-
 import com.xyrth.controllercompat.radial.gui.GuiRadialHub;
 
 import cpw.mods.fml.client.config.GuiConfig;

@@ -191,7 +191,8 @@ public final class RadialController {
         }
         List<RadialRenderer.Wedge> wedges = wedges(open);
         int hov = hovered;
-        RadialSlice sel = hov >= 0 && hov < open.slices.size() ? RadialStore.INSTANCE.slice(open.slices.get(hov)) : null;
+        RadialSlice sel = hov >= 0 && hov < open.slices.size() ? RadialStore.INSTANCE.slice(open.slices.get(hov))
+            : null;
         float outer = Math.min(ControllerConfig.radialSize, Math.min(w, h) / 2f - 8);
         float inner = Math.min(ControllerConfig.radialInnerSize, outer - 24);
         RadialRenderer.draw(

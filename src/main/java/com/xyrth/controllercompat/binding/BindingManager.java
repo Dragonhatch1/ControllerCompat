@@ -172,7 +172,8 @@ public final class BindingManager {
 
     /** True if nothing but a KeyInputEvent will make the keybind's owner notice a click. */
     public static boolean needsKeyInputEvent(String id) {
-        return !SELF_POLLED_IDS.contains(id) && !id.startsWith("key.hotbar.") && !id.startsWith("key.controllercompat.");
+        return !SELF_POLLED_IDS.contains(id) && !id.startsWith("key.hotbar.")
+            && !id.startsWith("key.controllercompat.");
     }
 
     /** True if some other installed keybind shares this keybind's controller button. */
@@ -215,8 +216,7 @@ public final class BindingManager {
                     + e.getValue()
                         .name());
         }
-        Property p = ControllerConfig.config
-            .get(ControllerConfig.CAT_BINDINGS, "bindings", def.toArray(new String[0]));
+        Property p = ControllerConfig.config.get(ControllerConfig.CAT_BINDINGS, "bindings", def.toArray(new String[0]));
         p.comment = "Edit these in-game under Options > Controls (the Controller column).\n"
             + "One entry per line: <keybind id>=<button>. Keybind ids: key.jump, key.attack, any mod's keybind id, "
             + "key.controllercompat.pause / hotbarPrev / hotbarNext.\n"

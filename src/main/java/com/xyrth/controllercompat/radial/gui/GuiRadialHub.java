@@ -69,7 +69,8 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
             RadialGroup g = shownGroups.get(i);
             int y = listTop + i * ROW_H;
             String btn = g.button == null ? "no button" : g.button.label;
-            groupRows.add(add(new GuiButton(id(), leftX + 4, y, colW - 52, 20, fit(g.name + "  [" + btn + "]", colW - 60))));
+            groupRows
+                .add(add(new GuiButton(id(), leftX + 4, y, colW - 52, 20, fit(g.name + "  [" + btn + "]", colW - 60))));
             groupDeletes.add(add(new GuiButton(id(), leftX + colW - 46, y, 42, 20, "Delete")));
         }
         gPrev = add(new GuiButton(id(), leftX + 4, listBottom + 2, 20, 20, "<"));
@@ -210,7 +211,8 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
         label("Groups", leftX + 6, 28, 0xFFFFFF);
         label("Slices", rightX + 6, 28, 0xFFFFFF);
         if (shownGroups.isEmpty()) centered("No groups yet", leftX + colW / 2, listTop + 6, GREY);
-        if (shownSlices.isEmpty()) centered(searchText.isEmpty() ? "No slices yet" : "No match", rightX + colW / 2, listTop + 6, GREY);
+        if (shownSlices.isEmpty())
+            centered(searchText.isEmpty() ? "No slices yet" : "No match", rightX + colW / 2, listTop + 6, GREY);
         if (groupPager.pages() > 1) centered(groupPager.label(), leftX + colW / 2, listBottom + 8, GREY);
         if (slicePager.pages() > 1) centered(slicePager.label(), rightX + colW / 2, listBottom + 8, GREY);
     }
@@ -222,11 +224,13 @@ public class GuiRadialHub extends RadialScreen implements GuiYesNoCallback, NavE
         String info = null;
         if (h != null && groupRows.contains(h)) {
             RadialGroup g = shownGroups.get(groupRows.indexOf(h));
-            info = g.slices.size() + " slices · " + (g.open == RadialGroup.OpenMode.HOLD_RELEASE ? "hold, aim, release" : "press to open, A to use");
+            info = g.slices.size() + " slices · "
+                + (g.open == RadialGroup.OpenMode.HOLD_RELEASE ? "hold, aim, release" : "press to open, A to use");
         } else if (h != null && sliceRows.contains(h)) {
             RadialSlice s = shownSlices.get(sliceRows.indexOf(h));
             List<String> used = RadialStore.INSTANCE.groupsUsing(s.id);
-            info = RadialActions.describe(s) + (used.isEmpty() ? " · not in a group" : " · in " + String.join(", ", used));
+            info = RadialActions.describe(s)
+                + (used.isEmpty() ? " · not in a group" : " · in " + String.join(", ", used));
         }
         if (info != null) centered(fit(info, width - 20), width / 2, height - 42, GREY);
     }

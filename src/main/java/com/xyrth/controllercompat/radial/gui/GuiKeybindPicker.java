@@ -46,8 +46,9 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         this.onPick = onPick;
         this.selected = current == null || current.isEmpty() ? null : current;
         all = new ArrayList<>(Arrays.asList(Minecraft.getMinecraft().gameSettings.keyBindings));
-        all.sort(Comparator.comparing((KeyBinding k) -> I18n.format(k.getKeyCategory()))
-            .thenComparing(k -> I18n.format(k.getKeyDescription())));
+        all.sort(
+            Comparator.comparing((KeyBinding k) -> I18n.format(k.getKeyCategory()))
+                .thenComparing(k -> I18n.format(k.getKeyDescription())));
         Set<String> cats = new LinkedHashSet<>();
         for (KeyBinding k : all) cats.add(k.getKeyCategory());
         categories.addAll(cats);
@@ -64,15 +65,22 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
             search.width = w - 134;
         }
         search.setMaxStringLength(40);
-        catButton = add(new GuiButton(id(), x0 + w - 128, 20, 128, 20,
-            fit(category < 0 ? "Category: All" : I18n.format(categories.get(category)), 120)));
+        catButton = add(
+            new GuiButton(
+                id(),
+                x0 + w - 128,
+                20,
+                128,
+                20,
+                fit(category < 0 ? "Category: All" : I18n.format(categories.get(category)), 120)));
 
         List<KeyBinding> filtered = new ArrayList<>();
         String q = query.toLowerCase(Locale.ROOT);
         for (KeyBinding k : all) {
             if (category >= 0 && !k.getKeyCategory()
                 .equals(categories.get(category))) continue;
-            String text = (I18n.format(k.getKeyDescription()) + " " + I18n.format(k.getKeyCategory())).toLowerCase(Locale.ROOT);
+            String text = (I18n.format(k.getKeyDescription()) + " " + I18n.format(k.getKeyCategory()))
+                .toLowerCase(Locale.ROOT);
             if (!q.isEmpty() && !text.contains(q)) continue;
             filtered.add(k);
         }
@@ -82,7 +90,16 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         rows.clear();
         for (int i = 0; i < shown.size(); i++) {
             KeyBinding k = shown.get(i);
-            rows.add(add(new RowButton(id(), x0, listTop + i * ROW_H, w, k, k.getKeyDescription().equals(selected))));
+            rows.add(
+                add(
+                    new RowButton(
+                        id(),
+                        x0,
+                        listTop + i * ROW_H,
+                        w,
+                        k,
+                        k.getKeyDescription()
+                            .equals(selected))));
         }
         int py = height - 52;
         prev = add(new GuiButton(id(), x0, py, 20, 20, "<"));
@@ -168,9 +185,14 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         if (shown.isEmpty()) centered("Nothing matches", width / 2, listTop + 8, GREY);
         if (pager.pages() > 1) centered("Page " + pager.label(), width / 2, height - 46, GREY);
         KeyBinding sel = selected == null ? null : RadialActions.findKeyBinding(selected);
-        String text = sel == null ? "Nothing selected" : I18n.format(sel.getKeyCategory()) + " > " + I18n.format(sel.getKeyDescription());
+        String text = sel == null ? "Nothing selected"
+            : I18n.format(sel.getKeyCategory()) + " > " + I18n.format(sel.getKeyDescription());
         label("Selected: ", x0, height - 20, GREY);
-        label(fit(text, w - 220), x0 + fontRendererObj.getStringWidth("Selected: "), height - 20, sel == null ? GREY : YELLOW);
+        label(
+            fit(text, w - 220),
+            x0 + fontRendererObj.getStringWidth("Selected: "),
+            height - 20,
+            sel == null ? GREY : YELLOW);
     }
 
     /** One keybind: name, category, its keyboard key and controller button. */
@@ -202,9 +224,17 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
                     0x9A9A9A);
             }
             String k = key.getKeyCode() == 0 ? "NONE" : GameSettings.getKeyDisplayString(key.getKeyCode());
-            mc.fontRenderer.drawStringWithShadow(mc.fontRenderer.trimStringToWidth(k, 70), xPosition + width - 150, yPosition + 6, 0xCFCFCF);
+            mc.fontRenderer.drawStringWithShadow(
+                mc.fontRenderer.trimStringToWidth(k, 70),
+                xPosition + width - 150,
+                yPosition + 6,
+                0xCFCFCF);
             GamepadButton pad = BindingManager.INSTANCE.get(key.getKeyDescription());
-            mc.fontRenderer.drawStringWithShadow(pad == null ? "None" : pad.label, xPosition + width - 70, yPosition + 6, 0xCFCFCF);
+            mc.fontRenderer.drawStringWithShadow(
+                pad == null ? "None" : pad.label,
+                xPosition + width - 70,
+                yPosition + 6,
+                0xCFCFCF);
         }
     }
 }

@@ -94,8 +94,10 @@ public final class RadialActions {
         try {
             switch (s.action) {
                 case KEYBIND:
-                    clickKey(mc, findKeyBinding(s.value), s.press == RadialSlice.PressMode.HOLD
-                        ? Math.max(1, Math.round(s.holdSeconds * 20)) : 2);
+                    clickKey(
+                        mc,
+                        findKeyBinding(s.value),
+                        s.press == RadialSlice.PressMode.HOLD ? Math.max(1, Math.round(s.holdSeconds * 20)) : 2);
                     break;
                 case COMMAND:
                     String cmd = s.value.trim();

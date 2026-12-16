@@ -7,9 +7,9 @@ import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.client.ControllerInputHandler;
 import com.xyrth.controllercompat.client.gui.config.ModOptionsFix;
 import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
+import com.xyrth.controllercompat.input.GamepadManager;
 import com.xyrth.controllercompat.radial.RadialController;
 import com.xyrth.controllercompat.radial.RadialStore;
-import com.xyrth.controllercompat.input.GamepadManager;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;

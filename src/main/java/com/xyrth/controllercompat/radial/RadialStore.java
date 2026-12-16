@@ -131,11 +131,31 @@ public final class RadialStore {
 
     static Data defaults() {
         Data d = new Data();
-        RadialSlice inv = new RadialSlice(newId(), "Inventory", "builtin:grid", RadialSlice.ActionType.KEYBIND, "key.inventory");
+        RadialSlice inv = new RadialSlice(
+            newId(),
+            "Inventory",
+            "builtin:grid",
+            RadialSlice.ActionType.KEYBIND,
+            "key.inventory");
         RadialSlice chat = new RadialSlice(newId(), "Chat", "builtin:chat", RadialSlice.ActionType.KEYBIND, "key.chat");
-        RadialSlice cam = new RadialSlice(newId(), "Camera", "builtin:eye", RadialSlice.ActionType.KEYBIND, "key.togglePerspective");
-        RadialSlice shot = new RadialSlice(newId(), "Screenshot", "builtin:camera", RadialSlice.ActionType.BUILTIN, BuiltinAction.SCREENSHOT.name());
-        RadialSlice drop = new RadialSlice(newId(), "Drop stack", "builtin:drop", RadialSlice.ActionType.BUILTIN, BuiltinAction.DROP_STACK.name());
+        RadialSlice cam = new RadialSlice(
+            newId(),
+            "Camera",
+            "builtin:eye",
+            RadialSlice.ActionType.KEYBIND,
+            "key.togglePerspective");
+        RadialSlice shot = new RadialSlice(
+            newId(),
+            "Screenshot",
+            "builtin:camera",
+            RadialSlice.ActionType.BUILTIN,
+            BuiltinAction.SCREENSHOT.name());
+        RadialSlice drop = new RadialSlice(
+            newId(),
+            "Drop stack",
+            "builtin:drop",
+            RadialSlice.ActionType.BUILTIN,
+            BuiltinAction.DROP_STACK.name());
         d.slices.addAll(java.util.Arrays.asList(inv, chat, cam, shot, drop));
         RadialGroup quick = new RadialGroup();
         quick.id = newId();

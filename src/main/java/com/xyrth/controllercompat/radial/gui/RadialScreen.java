@@ -159,7 +159,9 @@ public abstract class RadialScreen extends GuiScreen {
     protected GuiButton hoveredButton(int mouseX, int mouseY) {
         for (Object o : buttonList) {
             GuiButton b = (GuiButton) o;
-            if (b.visible && mouseX >= b.xPosition && mouseY >= b.yPosition && mouseX < b.xPosition + b.width
+            if (b.visible && mouseX >= b.xPosition
+                && mouseY >= b.yPosition
+                && mouseX < b.xPosition + b.width
                 && mouseY < b.yPosition + b.height) return b;
         }
         return null;
@@ -190,7 +192,11 @@ public abstract class RadialScreen extends GuiScreen {
                 drawRect(xPosition, yPosition + height - 1, xPosition + width, yPosition + height, 0xFFFFFFFF);
                 drawRect(xPosition, yPosition, xPosition + 1, yPosition + height, 0xFFFFFFFF);
                 drawRect(xPosition + width - 1, yPosition, xPosition + width, yPosition + height, 0xFFFFFFFF);
-                drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2,
+                drawCenteredString(
+                    mc.fontRenderer,
+                    displayString,
+                    xPosition + width / 2,
+                    yPosition + (height - 8) / 2,
                     0xFFFF55);
             }
         }
@@ -220,11 +226,7 @@ public abstract class RadialScreen extends GuiScreen {
             RadialRenderer.drawIcon(mc, icon, ix, iy, 14, on ? 0xFFFF55 : iconColor, scaleFactor(mc));
             if (hasText) {
                 int color = !enabled ? 0xA0A0A0 : on ? 0xFFFF55 : iconColor == 0xFFFFFF ? 0xE0E0E0 : iconColor;
-                mc.fontRenderer.drawStringWithShadow(
-                    text,
-                    xPosition + 4 + 16 + 4,
-                    yPosition + (height - 8) / 2,
-                    color);
+                mc.fontRenderer.drawStringWithShadow(text, xPosition + 4 + 16 + 4, yPosition + (height - 8) / 2, color);
             }
         }
     }
@@ -244,7 +246,8 @@ public abstract class RadialScreen extends GuiScreen {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             int border = on ? 0xFFFFFFFF : hover ? 0xFFA0A0A0 : 0xFF000000;
             drawRect(xPosition, yPosition, xPosition + width, yPosition + height, border);

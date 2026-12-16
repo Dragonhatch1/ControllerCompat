@@ -59,9 +59,9 @@ public final class RadialRenderer {
     }
 
     /**
-     * @param hovered    highlighted slice or -1
-     * @param opacity    wedge background opacity 0..1
-     * @param showNames  draw names under icons
+     * @param hovered   highlighted slice or -1
+     * @param opacity   wedge background opacity 0..1
+     * @param showNames draw names under icons
      */
     public static void draw(Minecraft mc, int cx, int cy, float outer, float inner, List<Wedge> wedges, int hovered,
         float opacity, boolean showNames, String centerTitle, String centerSub) {
@@ -78,8 +78,16 @@ public final class RadialRenderer {
             int fill = on ? w.color : 0x141414;
             int alpha = on ? 235 : (int) (255 * opacity * (w.available ? 1f : 0.65f));
             sector(cx, cy, outer, inner, mid - span / 2 + gap / 2, mid + span / 2 - gap / 2, fill, alpha);
-            outline(cx, cy, outer, inner, mid - span / 2 + gap / 2, mid + span / 2 - gap / 2, on ? 0xFFFFFF : 0x000000,
-                on ? 255 : 200, scale);
+            outline(
+                cx,
+                cy,
+                outer,
+                inner,
+                mid - span / 2 + gap / 2,
+                mid + span / 2 - gap / 2,
+                on ? 0xFFFFFF : 0x000000,
+                on ? 255 : 200,
+                scale);
         }
         // Centre disc
         sector(cx, cy, inner - 3, 0, 0, 360, 0x101010, 220);
@@ -173,7 +181,8 @@ public final class RadialRenderer {
     }
 
     /** A filled ring sector with its own GL setup, for screens (previews). */
-    public static void drawSector(float cx, float cy, float outer, float inner, float a0, float a1, int rgb, int alpha) {
+    public static void drawSector(float cx, float cy, float outer, float inner, float a0, float a1, int rgb,
+        int alpha) {
         begin2d();
         sector(cx, cy, outer, inner, a0, a1, rgb, alpha);
         end2d();
