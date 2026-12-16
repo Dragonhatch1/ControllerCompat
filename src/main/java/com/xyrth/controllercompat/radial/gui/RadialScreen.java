@@ -28,6 +28,7 @@ public abstract class RadialScreen extends GuiScreen {
     protected static final int ORANGE = 0xFFAA00;
 
     protected final GuiScreen parent;
+    private boolean inClick, rebuildPending;
     private GuiTextField dragField;
     private int dragAnchor;
     private int nextId = 100;
@@ -58,7 +59,10 @@ public abstract class RadialScreen extends GuiScreen {
 
     /** Rebuild widgets (after a page turn, selection change...). */
     protected void rebuild() {
-        initGui();
+        // Vanilla's click loop keeps going through buttonList after a button fires. Rebuilding mid-click would swap
+        // in new buttons (shifted rows) under the mouse and fire them too, so wait until the click is done.
+        if (inClick) rebuildPending = true;
+        else initGui();
     }
 
     @Override
@@ -83,7 +87,17 @@ public abstract class RadialScreen extends GuiScreen {
 
     @Override
     protected void mouseClicked(int x, int y, int button) {
-        super.mouseClicked(x, y, button);
+        inClick = true;
+        try {
+            super.mouseClicked(x, y, button);
+        } finally {
+            inClick = false;
+        }
+        if (rebuildPending && mc.currentScreen == this) {
+            rebuildPending = false;
+            initGui();
+        }
+        rebuildPending = false;
         dragField = null;
         for (GuiTextField f : textFields()) {
             f.mouseClicked(x, y, button);
