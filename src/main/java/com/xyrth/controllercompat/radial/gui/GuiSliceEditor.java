@@ -46,7 +46,11 @@ public class GuiSliceEditor extends RadialScreen {
 
     private int swatchRows = 1;
     private int x0, labelW, leftW, rightX, rightW;
-    private static final int DETAIL_Y = 88, DETAIL_H = 50;
+    private static final int DETAIL_H = 50;
+    /** Height of everything from the title down to the Cancel / Save buttons. */
+    private static final int BLOCK_H = 216;
+    /** Shift that centres the whole block on the screen; DETAIL_Y and every row below include it. */
+    private int yo, DETAIL_Y;
 
     public GuiSliceEditor(GuiScreen parent, RadialSlice existing) {
         super(parent);
@@ -66,18 +70,21 @@ public class GuiSliceEditor extends RadialScreen {
         rightW = Math.min(156, w / 3);
         leftW = w - rightW - 8;
         rightX = x0 + leftW + 8;
+        yo = Math.max(0, (height - BLOCK_H) / 2 - 6);
+        DETAIL_Y = yo + 88;
         labelW = 40;
         int cx = x0 + labelW;
         int fieldW = leftW - labelW;
 
         // Name
         if (name == null) {
-            name = new GuiTextField(fontRendererObj, cx, 20, fieldW, 16);
+            name = new GuiTextField(fontRendererObj, cx, yo + 20, fieldW, 16);
             name.setMaxStringLength(32);
             name.setText(s.name);
         } else {
             name.xPosition = cx;
             name.width = fieldW;
+            name.yPosition = yo + 20;
         }
 
         // Icons: one row, then "Item icon..."; arrows if they don't all fit.
@@ -90,11 +97,11 @@ public class GuiSliceEditor extends RadialScreen {
         int k = 0;
         for (int i = iconPager.start(); i < iconPager.end(); i++, k++) {
             String icon = RadialIcons.builtin(iconNames.get(i));
-            iconButtons.add(add(new IconButton(id(), cx + k * 22, 40, 20, 20, icon, "", icon.equals(s.icon))));
+            iconButtons.add(add(new IconButton(id(), cx + k * 22, yo + 40, 20, 20, icon, "", icon.equals(s.icon))));
         }
         if (paged) {
-            iconPrev = add(new GuiButton(id(), cx + k++ * 22, 40, 20, 20, "<"));
-            iconNext = add(new GuiButton(id(), cx + k++ * 22, 40, 20, 20, ">"));
+            iconPrev = add(new GuiButton(id(), cx + k++ * 22, yo + 40, 20, 20, "<"));
+            iconNext = add(new GuiButton(id(), cx + k++ * 22, yo + 40, 20, 20, ">"));
         } else {
             iconPrev = iconNext = null;
         }
@@ -103,7 +110,7 @@ public class GuiSliceEditor extends RadialScreen {
             new IconButton(
                 id(),
                 cx + fieldW - itemW,
-                40,
+                yo + 40,
                 itemW,
                 20,
                 isItem ? s.icon : "builtin:grid",
@@ -116,7 +123,8 @@ public class GuiSliceEditor extends RadialScreen {
         for (int i = 0; i < TYPES.length; i++) {
             String label = fontRendererObj.getStringWidth(TYPE_NAMES[i]) + 8 > tw ? TYPE_NAMES[i].split(" ")[0]
                 : TYPE_NAMES[i];
-            typeButtons.add(add(new ToggleButton(id(), cx + i * (tw + 2), 64, tw, 20, label, s.action == TYPES[i])));
+            typeButtons
+                .add(add(new ToggleButton(id(), cx + i * (tw + 2), yo + 64, tw, 20, label, s.action == TYPES[i])));
         }
 
         // Action detail, in its own box: label, value + control, hint.
@@ -142,7 +150,7 @@ public class GuiSliceEditor extends RadialScreen {
         }
 
         // Highlight colour: wheel on the left, swatches beside it.
-        int colourY = 18 + 98 + 16;
+        int colourY = yo + 18 + 98 + 16;
         wheel = add(new ColourWheel(id(), rightX + 4, colourY, 44));
         wheel.marker = presetIndex(s.color) < 0 ? s.color : -1;
         swatches.clear();
@@ -161,8 +169,8 @@ public class GuiSliceEditor extends RadialScreen {
         }
         swatchRows = (COLORS.length + perRow - 1) / perRow;
 
-        cancel = add(new GuiButton(id(), width / 2 - 104, height - 26, 100, 20, "Cancel"));
-        save = add(new GuiButton(id(), width / 2 + 4, height - 26, 100, 20, "Save slice"));
+        cancel = add(new GuiButton(id(), width / 2 - 104, yo + 196, 100, 20, "Cancel"));
+        save = add(new GuiButton(id(), width / 2 + 4, yo + 196, 100, 20, "Save slice"));
     }
 
     static int presetIndex(int rgb) {
@@ -266,6 +274,7 @@ public class GuiSliceEditor extends RadialScreen {
 
     @Override
     protected void mouseClickMove(int x, int y, int button, long time) {
+        super.mouseClickMove(x, y, button, time); // text selection by dragging
         if (wheel != null && wheel.dragging) {
             s.color = wheel.drag(x, y);
             wheel.marker = s.color;
@@ -302,10 +311,10 @@ public class GuiSliceEditor extends RadialScreen {
 
     @Override
     protected void drawContent(int mouseX, int mouseY, float pt) {
-        centered(isNew ? "New slice" : "Edit slice", width / 2, 6, 0xFFFFFF);
-        label("Name", x0, 24, GREY);
-        label("Icon", x0, 46, GREY);
-        label("Action", x0, 70, GREY);
+        centered(isNew ? "New slice" : "Edit slice", width / 2, yo + 6, 0xFFFFFF);
+        label("Name", x0, yo + 24, GREY);
+        label("Icon", x0, yo + 46, GREY);
+        label("Action", x0, yo + 70, GREY);
 
         panel(x0, DETAIL_Y, leftW, DETAIL_H);
         int inX = x0 + 4, inW = leftW - 8;
@@ -337,16 +346,20 @@ public class GuiSliceEditor extends RadialScreen {
         label(fit(hint, inW), inX, DETAIL_Y + DETAIL_H - 12, 0x9A9A9A);
 
         // Preview: the slice as it looks when aimed at.
-        panel(rightX, 18, rightW, 98);
-        label("Preview (aimed at)", rightX + 4, 22, GREY);
-        int pcx = rightX + rightW / 2, pcy = 18 + 98 + 30;
+        panel(rightX, yo + 18, rightW, 98);
+        label("Preview (aimed at)", rightX + 4, yo + 22, GREY);
+        int pcx = rightX + rightW / 2, pcy = yo + 18 + 98 + 30;
         RadialRenderer.drawSector(pcx, pcy, 100, 52, -90 - 26, -90 + 26, s.color, 235);
         RadialRenderer.drawIcon(mc, s.icon, pcx, pcy - 82, 16, 0xFFFF55, scaleFactor(mc));
         centered(fit(name == null ? s.name : name.getText(), rightW - 16), pcx, pcy - 68, YELLOW);
-        centered(fit(RadialActions.describe(s), rightW - 8), pcx, 104, 0xD0D0D0);
+        centered(fit(RadialActions.describe(s), rightW - 8), pcx, yo + 104, 0xD0D0D0);
 
-        label("Highlight colour", rightX + 4, 18 + 98 + 5, GREY);
-        label(fit(colourName(s.color), rightW - 54), rightX + 4 + 44 + 6, 18 + 98 + 16 + swatchRows * 16 + 2, GREY);
+        label("Highlight colour", rightX + 4, yo + 18 + 98 + 5, GREY);
+        label(
+            fit(colourName(s.color), rightW - 54),
+            rightX + 4 + 44 + 6,
+            yo + 18 + 98 + 16 + swatchRows * 16 + 2,
+            GREY);
     }
 
     /** Up to two lines, cut to fit. */
@@ -362,6 +375,6 @@ public class GuiSliceEditor extends RadialScreen {
 
     @Override
     protected void drawOverlay(int mouseX, int mouseY) {
-        if (error != null) centered(error, width / 2, height - 40, RED);
+        if (error != null) centered(error, width / 2, yo + 184, RED);
     }
 }

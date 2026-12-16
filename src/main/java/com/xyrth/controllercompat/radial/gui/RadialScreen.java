@@ -28,6 +28,8 @@ public abstract class RadialScreen extends GuiScreen {
     protected static final int ORANGE = 0xFFAA00;
 
     protected final GuiScreen parent;
+    private GuiTextField dragField;
+    private int dragAnchor;
     private int nextId = 100;
 
     protected RadialScreen(GuiScreen parent) {
@@ -82,7 +84,40 @@ public abstract class RadialScreen extends GuiScreen {
     @Override
     protected void mouseClicked(int x, int y, int button) {
         super.mouseClicked(x, y, button);
-        for (GuiTextField f : textFields()) f.mouseClicked(x, y, button);
+        dragField = null;
+        for (GuiTextField f : textFields()) {
+            f.mouseClicked(x, y, button);
+            if (button == 0 && f.isFocused() && inside(f, x, y)) {
+                // Start of a drag selection: the click sets the cursor, which stays as the anchor.
+                dragField = f;
+                dragAnchor = f.getCursorPosition();
+            }
+        }
+    }
+
+    /**
+     * Click and drag in a text field selects text, as in a normal text editor (vanilla fields only place the cursor).
+     * The cursor follows the mouse; the selection runs from where the click started.
+     */
+    @Override
+    protected void mouseClickMove(int x, int y, int button, long time) {
+        super.mouseClickMove(x, y, button, time);
+        GuiTextField f = dragField;
+        if (f == null || button != 0 || !f.isFocused()) return;
+        int cx = Math.max(f.xPosition, Math.min(x, f.xPosition + f.width - 1));
+        int cy = f.yPosition + f.height / 2;
+        f.mouseClicked(cx, cy, 0); // moves the cursor to the mouse (this also collapses the selection)
+        f.setSelectionPos(dragAnchor); // and re-extends it back to the anchor
+    }
+
+    @Override
+    protected void mouseMovedOrUp(int x, int y, int state) {
+        super.mouseMovedOrUp(x, y, state);
+        if (state == 0) dragField = null;
+    }
+
+    private static boolean inside(GuiTextField f, int x, int y) {
+        return x >= f.xPosition && x < f.xPosition + f.width && y >= f.yPosition && y < f.yPosition + f.height;
     }
 
     @Override
@@ -125,8 +160,9 @@ public abstract class RadialScreen extends GuiScreen {
             f.drawTextBox();
             // Grey hint text in an empty, unfocused field (vanilla text fields have none).
             String hint = placeholder(f);
-            if (hint != null && !f.isFocused() && f.getText()
-                .isEmpty()) {
+            if (hint != null && !f.isFocused()
+                && f.getText()
+                    .isEmpty()) {
                 fontRendererObj.drawString(
                     fontRendererObj.trimStringToWidth(hint, f.width - 8),
                     f.xPosition + 4,
@@ -178,7 +214,9 @@ public abstract class RadialScreen extends GuiScreen {
     protected GuiButton hoveredButton(int mouseX, int mouseY) {
         for (Object o : buttonList) {
             GuiButton b = (GuiButton) o;
-            if (b.visible && mouseX >= b.xPosition && mouseY >= b.yPosition && mouseX < b.xPosition + b.width
+            if (b.visible && mouseX >= b.xPosition
+                && mouseY >= b.yPosition
+                && mouseX < b.xPosition + b.width
                 && mouseY < b.yPosition + b.height) return b;
         }
         return null;
@@ -210,7 +248,11 @@ public abstract class RadialScreen extends GuiScreen {
                 drawRect(xPosition, yPosition + height - 1, xPosition + width, yPosition + height, 0xFFFFFFFF);
                 drawRect(xPosition, yPosition, xPosition + 1, yPosition + height, 0xFFFFFFFF);
                 drawRect(xPosition + width - 1, yPosition, xPosition + width, yPosition + height, 0xFFFFFFFF);
-                drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2,
+                drawCenteredString(
+                    mc.fontRenderer,
+                    displayString,
+                    xPosition + width / 2,
+                    yPosition + (height - 8) / 2,
                     0xFFFF55);
             }
         }
@@ -219,7 +261,9 @@ public abstract class RadialScreen extends GuiScreen {
             mc.getTextureManager()
                 .bindTexture(buttonTextures);
             GL11.glColor4f(1f, 1f, 1f, 1f);
-            field_146123_n = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width && mouseY < yPosition + height;
+            field_146123_n = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
+                && mouseY < yPosition + height;
             int v = 46 + getHoverState(field_146123_n) * 20;
             GL11.glEnable(GL11.GL_BLEND);
             OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
@@ -231,7 +275,12 @@ public abstract class RadialScreen extends GuiScreen {
             drawTexturedModalRect(xPosition + width - end, yPosition, 200 - end, v, end, height); // right end
             mouseDragged(mc, mouseX, mouseY);
             int color = !enabled ? 0xA0A0A0 : field_146123_n ? 0xFFFFA0 : 0xE0E0E0;
-            drawCenteredString(mc.fontRenderer, displayString, xPosition + width / 2, yPosition + (height - 8) / 2, color);
+            drawCenteredString(
+                mc.fontRenderer,
+                displayString,
+                xPosition + width / 2,
+                yPosition + (height - 8) / 2,
+                color);
         }
     }
 
@@ -266,11 +315,7 @@ public abstract class RadialScreen extends GuiScreen {
             RadialRenderer.drawIcon(mc, icon, ix, iy, 14, on ? 0xFFFF55 : iconColor, scaleFactor(mc));
             if (hasText) {
                 int color = !enabled ? 0xA0A0A0 : on ? 0xFFFF55 : iconColor == 0xFFFFFF ? 0xE0E0E0 : iconColor;
-                mc.fontRenderer.drawStringWithShadow(
-                    text,
-                    xPosition + 4 + 16 + 4,
-                    yPosition + (height - 8) / 2,
-                    color);
+                mc.fontRenderer.drawStringWithShadow(text, xPosition + 4 + 16 + 4, yPosition + (height - 8) / 2, color);
             }
         }
     }
@@ -290,7 +335,8 @@ public abstract class RadialScreen extends GuiScreen {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             int border = on ? 0xFFFFFFFF : hover ? 0xFFA0A0A0 : 0xFF000000;
             drawRect(xPosition, yPosition, xPosition + width, yPosition + height, border);

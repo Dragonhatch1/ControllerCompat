@@ -78,8 +78,15 @@ public class GuiGroupEditor extends RadialScreen implements NavEdgeHandler {
             int y = listTop + i * ROW_H;
             int idx = memberPager.start() + i;
             // Clicking the row removes the slice from the group.
-            IconButton row = new IconButton(id(), ax + 2, y, colA - 48, 20, s == null ? "builtin:star" : s.icon,
-                fit((idx + 1) + " " + (s == null ? "?" : s.name), colA - 78), false);
+            IconButton row = new IconButton(
+                id(),
+                ax + 2,
+                y,
+                colA - 48,
+                20,
+                s == null ? "builtin:star" : s.icon,
+                fit((idx + 1) + " " + (s == null ? "?" : s.name), colA - 78),
+                false);
             if (s != null && !RadialActions.isAvailable(s)) row.iconColor = 0x7A7A7A;
             memberRows.add(add(row));
             GuiButton up = add(new GuiButton(id(), ax + colA - 44, y, 20, 20, "^"));
@@ -102,7 +109,15 @@ public class GuiGroupEditor extends RadialScreen implements NavEdgeHandler {
         boolean full = g.slices.size() >= RadialGroup.MAX_SLICES;
         for (int i = 0; i < shownLibrary.size(); i++) {
             RadialSlice s = shownLibrary.get(i);
-            IconButton row = new IconButton(id(), bx + 2, listTop + i * ROW_H, colB - 4, 20, s.icon, fit("+ " + s.name, colB - 30), false);
+            IconButton row = new IconButton(
+                id(),
+                bx + 2,
+                listTop + i * ROW_H,
+                colB - 4,
+                20,
+                s.icon,
+                fit("+ " + s.name, colB - 30),
+                false);
             row.enabled = !full;
             libraryRows.add(add(row));
         }
@@ -111,8 +126,24 @@ public class GuiGroupEditor extends RadialScreen implements NavEdgeHandler {
         lPrev.visible = lNext.visible = libraryPager.pages() > 1;
 
         // How it opens
-        openHold = add(new ToggleButton(id(), cxp, listBottom - 42, colC, 20, "Hold, aim, release", g.open == RadialGroup.OpenMode.HOLD_RELEASE));
-        openPress = add(new ToggleButton(id(), cxp, listBottom - 20, colC, 20, "Press, A to use", g.open == RadialGroup.OpenMode.PRESS_TO_OPEN));
+        openHold = add(
+            new ToggleButton(
+                id(),
+                cxp,
+                listBottom - 42,
+                colC,
+                20,
+                "Hold, aim, release",
+                g.open == RadialGroup.OpenMode.HOLD_RELEASE));
+        openPress = add(
+            new ToggleButton(
+                id(),
+                cxp,
+                listBottom - 20,
+                colC,
+                20,
+                "Press, A to use",
+                g.open == RadialGroup.OpenMode.PRESS_TO_OPEN));
 
         cancel = add(new GuiButton(id(), width / 2 - 104, height - 26, 100, 20, "Cancel"));
         save = add(new GuiButton(id(), width / 2 + 4, height - 26, 100, 20, "Save group"));
@@ -236,8 +267,18 @@ public class GuiGroupEditor extends RadialScreen implements NavEdgeHandler {
         if (h != null && memberRows.contains(h)) preview = memberPager.start() + memberRows.indexOf(h);
         int pr = Math.min(colC / 2 - 6, (listBottom - listTop - 56) / 2);
         if (g.slices.size() >= 1 && pr > 20) {
-            RadialRenderer.draw(mc, cxp + colC / 2, listTop + 2 + pr, pr, Math.max(10, pr * 0.32f),
-                RadialController.wedges(g), preview, 0.85f, false, null, null);
+            RadialRenderer.draw(
+                mc,
+                cxp + colC / 2,
+                listTop + 2 + pr,
+                pr,
+                Math.max(10, pr * 0.32f),
+                RadialController.wedges(g),
+                preview,
+                0.85f,
+                false,
+                null,
+                null);
         }
         label("Radial Menu Interaction", cxp, listBottom - 52, GREY);
     }

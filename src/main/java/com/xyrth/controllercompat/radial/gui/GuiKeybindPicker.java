@@ -80,7 +80,9 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
             totalOptions++;
         }
         for (List<KeyBinding> list : byMod.values()) {
-            list.sort((a, b) -> I18n.format(a.getKeyDescription()).compareToIgnoreCase(I18n.format(b.getKeyDescription())));
+            list.sort(
+                (a, b) -> I18n.format(a.getKeyDescription())
+                    .compareToIgnoreCase(I18n.format(b.getKeyDescription())));
         }
         mods.addAll(byMod.keySet());
     }
@@ -129,7 +131,13 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         }
         int modX = x0 + w - modW;
         modButton = add(
-            new GuiButton(id(), modX, 20, modW, 20, fit("Mod: " + (mod == null ? "All mods" : mod), modW - 22) + (dropOpen ? " ▲" : " ▼")));
+            new GuiButton(
+                id(),
+                modX,
+                20,
+                modW,
+                20,
+                fit("Mod: " + (mod == null ? "All mods" : mod), modW - 22) + (dropOpen ? " ▲" : " ▼")));
 
         // Header row (Control option / Keyboard / Controller) sits under the search box, then the list.
         listTop = 60;
@@ -141,7 +149,15 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         for (int i = 0; i < shown.size(); i++) {
             Entry e = shown.get(i);
             if (e.key == null) continue; // headings are drawn, not clicked
-            RowButton r = add(new RowButton(id(), x0, listTop + i * ROW_H, w, e.key, e.key.getKeyDescription().equals(selected)));
+            RowButton r = add(
+                new RowButton(
+                    id(),
+                    x0,
+                    listTop + i * ROW_H,
+                    w,
+                    e.key,
+                    e.key.getKeyDescription()
+                        .equals(selected)));
             r.enabled = !dropOpen;
             rows.add(r);
         }
@@ -161,8 +177,9 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
             dropPager.set(mods.size() + 1, visibleRows);
             for (int i = dropPager.start(); i < dropPager.end(); i++) {
                 String m = i == 0 ? null : mods.get(i - 1);
-                int count = m == null ? totalOptions : byMod.get(m)
-                    .size();
+                int count = m == null ? totalOptions
+                    : byMod.get(m)
+                        .size();
                 boolean on = m == null ? mod == null : m.equals(mod);
                 modRows.add(add(new ModRow(id(), modX, 42 + (i - dropPager.start()) * MOD_ROW_H, modW, m, count, on)));
             }
@@ -183,9 +200,11 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
                 .toLowerCase(Locale.ROOT)
                 .contains(q);
             for (KeyBinding k : group.getValue()) {
-                if (q.isEmpty() || modMatches || I18n.format(k.getKeyDescription())
-                    .toLowerCase(Locale.ROOT)
-                    .contains(q)) keys.add(k);
+                if (q.isEmpty() || modMatches
+                    || I18n.format(k.getKeyDescription())
+                        .toLowerCase(Locale.ROOT)
+                        .contains(q))
+                    keys.add(k);
             }
             if (keys.isEmpty()) continue;
             // A heading never sits alone at the bottom of a page.
@@ -281,7 +300,10 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
     }
 
     private static boolean over(GuiButton b, int x, int y) {
-        return b != null && x >= b.xPosition && y >= b.yPosition && x < b.xPosition + b.width && y < b.yPosition + b.height;
+        return b != null && x >= b.xPosition
+            && y >= b.yPosition
+            && x < b.xPosition + b.width
+            && y < b.yPosition + b.height;
     }
 
     private void setDropOpen(boolean open) {
@@ -394,14 +416,23 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         KeyBinding sel = selected == null ? null : RadialActions.findKeyBinding(selected);
         String text = sel == null ? "Nothing selected" : modOf(sel) + " › " + I18n.format(sel.getKeyDescription());
         label("Selected: ", x0, height - 20, GREY);
-        label(fit(text, w - 220), x0 + fontRendererObj.getStringWidth("Selected: "), height - 20, sel == null ? GREY : YELLOW);
+        label(
+            fit(text, w - 220),
+            x0 + fontRendererObj.getStringWidth("Selected: "),
+            height - 20,
+            sel == null ? GREY : YELLOW);
     }
 
     @Override
     protected void drawOverlay(int mouseX, int mouseY) {
         if (!dropOpen || modRows.isEmpty()) return;
         ModRow first = modRows.get(0), last = modRows.get(modRows.size() - 1);
-        outline(first.xPosition - 1, first.yPosition - 1, first.width + 2, last.yPosition + MOD_ROW_H - first.yPosition + 2, 0xFF000000);
+        outline(
+            first.xPosition - 1,
+            first.yPosition - 1,
+            first.width + 2,
+            last.yPosition + MOD_ROW_H - first.yPosition + 2,
+            0xFF000000);
         if (dropPager.pages() > 1) {
             // Scroll marks on the right edge of the drop-down.
             int x = first.xPosition + first.width - 8;
@@ -427,7 +458,11 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
             int ink = on ? 0xFFFF55 : 0xFFFFFF;
             int keyX = xPosition + width - KEY_W - PAD_W - 8, padX = xPosition + width - PAD_W - 4;
             String name = I18n.format(key.getKeyDescription());
-            mc.fontRenderer.drawStringWithShadow(mc.fontRenderer.trimStringToWidth(name, keyX - xPosition - 12), xPosition + 6, yPosition + 6, ink);
+            mc.fontRenderer.drawStringWithShadow(
+                mc.fontRenderer.trimStringToWidth(name, keyX - xPosition - 12),
+                xPosition + 6,
+                yPosition + 6,
+                ink);
             String k = key.getKeyCode() == 0 ? "NONE" : GameSettings.getKeyDisplayString(key.getKeyCode());
             GamepadButton pad = BindingManager.INSTANCE.get(key.getKeyDescription());
             box(mc, keyX, k, key.getKeyCode() == 0);
@@ -439,7 +474,11 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
             drawRect(x, top, x + KEY_W, bottom, 0xFF555555);
             drawRect(x + 1, top + 1, x + KEY_W - 1, bottom - 1, 0xFF000000);
             String t = mc.fontRenderer.trimStringToWidth(text, KEY_W - 6);
-            mc.fontRenderer.drawStringWithShadow(t, x + (KEY_W - mc.fontRenderer.getStringWidth(t)) / 2, yPosition + 6, none ? 0x8A8A8A : 0xFFFFFF);
+            mc.fontRenderer.drawStringWithShadow(
+                t,
+                x + (KEY_W - mc.fontRenderer.getStringWidth(t)) / 2,
+                yPosition + 6,
+                none ? 0x8A8A8A : 0xFFFFFF);
         }
     }
 
@@ -460,7 +499,8 @@ public class GuiKeybindPicker extends RadialScreen implements NavEdgeHandler {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             int bg = on ? 0xFF7E89C8 : hover ? 0xFF3A3A55 : 0xFF1A1A1A;
             drawRect(xPosition, yPosition, xPosition + width, yPosition + height, bg);
