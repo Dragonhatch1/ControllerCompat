@@ -1,19 +1,37 @@
 package com.xyrth.controllercompat;
 
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
+import net.minecraftforge.common.config.ConfigElement;
 import net.minecraftforge.common.config.Configuration;
 
+import com.xyrth.controllercompat.input.GamepadManager;
+
+import cpw.mods.fml.client.config.IConfigElement;
+import cpw.mods.fml.client.event.ConfigChangedEvent;
+import cpw.mods.fml.common.eventhandler.SubscribeEvent;
+
 /**
- * Tuning values. Bindings live in the same file under the "bindings" category, managed by
- * {@link com.xyrth.controllercompat.binding.BindingManager}.
+ * Tuning values, editable in-game under Mods > ControllerCompat > Config. Bindings live in the same file under
+ * the "bindings" category, managed by {@link com.xyrth.controllercompat.binding.BindingManager} and edited in
+ * Options > Controls instead.
+ * <p>
+ * Defaults are constants on purpose: Forge resets an option's default every time it is read, so passing the
+ * current value as the default would make the config screen's "Default" buttons do nothing.
  */
 public final class ControllerConfig {
 
     public static final String CAT_STICKS = "sticks";
     public static final String CAT_GAMEPLAY = "gameplay";
-    public static final String CAT_BINDINGS = "bindings";
     public static final String CAT_MENUS = "menus";
+    public static final String CAT_RADIAL = "radial";
+    public static final String CAT_BINDINGS = "bindings";
+
+    /** Categories shown on the in-game config screen, in order. */
+    private static final String[] GUI_CATEGORIES = { CAT_STICKS, CAT_GAMEPLAY, CAT_MENUS, CAT_RADIAL };
+    private static final String LANG = "controllercompat.config.";
 
     public static Configuration config;
 
@@ -45,6 +63,15 @@ public final class ControllerConfig {
     /** Free cursor speed, GUI pixels per second at full stick. */
     public static float freeCursorSpeed = 220f;
     public static boolean debugTargets = false;
+    public static boolean fixModOptionsScreen = true;
+
+    // Radial menus (their slices and groups live in controllercompat-radial.json)
+    public static float radialSize = 90f;
+    public static float radialInnerSize = 30f;
+    public static float radialOpacity = 0.7f;
+    public static float radialDimWorld = 0.25f;
+    public static boolean radialShowNames = true;
+    public static int radialHoldTicks = 5;
 
     private ControllerConfig() {}
 
@@ -53,119 +80,213 @@ public final class ControllerConfig {
         sync();
     }
 
+    /** Reads every value from the config (file or in-game screen) and saves if anything was added or changed. */
     public static void sync() {
         Configuration c = config;
-        c.setCategoryComment(CAT_STICKS, "Analog stick and trigger tuning.");
-        leftDeadzone = c.getFloat(
+        int previousControllerIndex = controllerIndex;
+
+        category(c, CAT_STICKS, "Analog stick and trigger tuning.");
+        leftDeadzone = f(
+            c,
             "leftDeadzone",
             CAT_STICKS,
-            leftDeadzone,
+            0.15f,
             0f,
             0.9f,
             "Left stick centre deadzone, as a fraction of full tilt (0.15 = 15%). Tilt inside it is ignored "
                 + "everywhere: walking, menu highlight, free cursor. Raise it if you drift or menus move on "
                 + "their own; lower it for finer control. Typical: 0.08 (new pad) to 0.25 (worn pad).");
-        rightDeadzone = c.getFloat(
+        rightDeadzone = f(
+            c,
             "rightDeadzone",
             CAT_STICKS,
-            rightDeadzone,
+            0.12f,
             0f,
             0.9f,
             "Right stick centre deadzone, as a fraction of full tilt. Tilt inside it is ignored for looking "
                 + "around and for scrolling in menus. Raise it if the camera creeps on its own.");
-        triggerThreshold = c.getFloat(
+        triggerThreshold = f(
+            c,
             "triggerThreshold",
             CAT_STICKS,
-            triggerThreshold,
+            0.40f,
             0.05f,
             0.95f,
             "How far LT/RT must be pulled to count as a button press.");
-        lookSpeedYaw = c.getFloat(
+        lookSpeedYaw = f(
+            c,
             "lookSpeedYaw",
             CAT_STICKS,
-            lookSpeedYaw,
+            260f,
             10f,
             1440f,
             "Horizontal look speed, degrees/second at full deflection.");
-        lookSpeedPitch = c.getFloat(
+        lookSpeedPitch = f(
+            c,
             "lookSpeedPitch",
             CAT_STICKS,
-            lookSpeedPitch,
+            180f,
             10f,
             1440f,
             "Vertical look speed, degrees/second at full deflection.");
-        lookCurve = c.getFloat(
+        lookCurve = f(
+            c,
             "lookCurve",
             CAT_STICKS,
-            lookCurve,
+            2.0f,
             1f,
             4f,
             "Look response curve. 1 = linear, 2 = squared (finer control near centre).");
-        invertLookY = c.getBoolean("invertLookY", CAT_STICKS, invertLookY, "Invert vertical look.");
+        invertLookY = b(c, "invertLookY", CAT_STICKS, false, "Invert vertical look.");
 
-        c.setCategoryComment(CAT_GAMEPLAY, "Controller behaviour.");
-        toggleSneak = c.getBoolean(
+        category(c, CAT_GAMEPLAY, "Controller behaviour.");
+        toggleSneak = b(
+            c,
             "toggleSneak",
             CAT_GAMEPLAY,
-            toggleSneak,
+            true,
             "If true, the sneak button toggles sneaking instead of needing to be held.");
-        announceConnection = c.getBoolean(
+        announceConnection = b(
+            c,
             "announceConnection",
             CAT_GAMEPLAY,
-            announceConnection,
+            true,
             "Show a chat message when a controller connects or disconnects.");
-        controllerIndex = c.getInt(
+        controllerIndex = i(
+            c,
             "controllerIndex",
             CAT_GAMEPLAY,
-            controllerIndex,
+            0,
             0,
             15,
             "Which connected controller to use when several are plugged in. 0 = first.");
 
-        c.setCategoryComment(CAT_MENUS, "Console-style menu navigation.");
-        menuNavigation = c.getBoolean(
+        category(c, CAT_MENUS, "Console-style menu navigation.");
+        menuNavigation = b(
+            c,
             "menuNavigation",
             CAT_MENUS,
-            menuNavigation,
+            true,
             "Move a highlight between buttons and slots with the D-pad / left stick (A clicks, B goes back).");
-        menuStickThreshold = c.getFloat(
+        menuStickThreshold = f(
+            c,
             "menuStickThreshold",
             CAT_MENUS,
-            menuStickThreshold,
+            0.5f,
             0.1f,
             0.95f,
             "How far the left stick must be pushed (beyond leftDeadzone) to move the menu highlight, and how far "
                 + "the right stick must be pushed (beyond rightDeadzone) to scroll. 0.5 = halfway.");
-        menuRepeatDelayTicks = c.getInt(
+        menuRepeatDelayTicks = i(
+            c,
             "menuRepeatDelayTicks",
             CAT_MENUS,
-            menuRepeatDelayTicks,
+            6,
             1,
             40,
             "How long a direction must be held before it repeats, in ticks (20 ticks = 1 second).");
-        menuRepeatRateTicks = c.getInt(
+        menuRepeatRateTicks = i(
+            c,
             "menuRepeatRateTicks",
             CAT_MENUS,
-            menuRepeatRateTicks,
+            2,
             1,
             20,
             "Ticks between repeats while a direction is held.");
-        freeCursorSpeed = c.getFloat(
+        freeCursorSpeed = f(
+            c,
             "freeCursorSpeed",
             CAT_MENUS,
-            freeCursorSpeed,
+            220f,
             20f,
             2000f,
             "Free cursor (R3 in menus) speed, GUI pixels per second at full left-stick deflection.");
-        debugTargets = c.getBoolean(
+        debugTargets = b(
+            c,
             "debugTargets",
             CAT_MENUS,
-            debugTargets,
+            false,
             "Draw a box around everything the controller can highlight on each screen, plus the screen's class name. "
                 + "Use it to find menus that need better support.");
 
-        if (c.hasChanged()) {
-            c.save();
+        fixModOptionsScreen = b(
+            c,
+            "fixModOptionsScreen",
+            CAT_MENUS,
+            true,
+            "Forge's pause-menu 'Mod Options' screen is an unfinished placeholder (Test 1 / TEST 2 / DISABLED). "
+                + "If true, it opens the real Mods list instead, where every mod's Config button works in-game.");
+
+        category(c, CAT_RADIAL, "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
+        radialSize = f(c, "radialSize", CAT_RADIAL, 90f, 50f, 200f, "Radius of the radial menu, in GUI pixels.");
+        radialInnerSize = f(
+            c,
+            "radialInnerSize",
+            CAT_RADIAL,
+            30f,
+            16f,
+            120f,
+            "Radius of the centre circle, in GUI pixels.");
+        radialOpacity = f(c, "radialOpacity", CAT_RADIAL, 0.7f, 0.2f, 1f, "How solid the slices are (1 = fully solid).");
+        radialDimWorld = f(
+            c,
+            "radialDimWorld",
+            CAT_RADIAL,
+            0.25f,
+            0f,
+            0.8f,
+            "How much the world darkens behind an open radial menu (0 = not at all).");
+        radialShowNames = b(c, "radialShowNames", CAT_RADIAL, true, "Show slice names under their icons.");
+        radialHoldTicks = i(
+            c,
+            "radialHoldTicks",
+            CAT_RADIAL,
+            5,
+            2,
+            20,
+            "When a group shares a button with other actions: how long to hold before the menu opens instead "
+                + "(ticks, 20 = 1 second). A shorter press is a tap and does the button's normal actions.");
+
+        if (c.hasChanged()) c.save();
+
+        // The open controller is kept until it disconnects; switching index means re-picking now.
+        if (controllerIndex != previousControllerIndex) GamepadManager.INSTANCE.reconnect();
+    }
+
+    /** Top-level entries of the in-game config screen: one sub-page per category. */
+    @SuppressWarnings("rawtypes")
+    public static List<IConfigElement> guiElements() {
+        List<IConfigElement> list = new ArrayList<>();
+        for (String cat : GUI_CATEGORIES) list.add(new ConfigElement(config.getCategory(cat)));
+        return list;
+    }
+
+    /** Applies changes made on the in-game config screen as soon as it saves. */
+    public static final class ChangeListener {
+
+        @SubscribeEvent
+        public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
+            if (ControllerCompat.MODID.equals(event.modID)) sync();
         }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static void category(Configuration c, String cat, String comment) {
+        c.setCategoryComment(cat, comment);
+        c.setCategoryLanguageKey(cat, LANG + "cat." + cat);
+    }
+
+    private static float f(Configuration c, String name, String cat, float def, float min, float max,
+        String comment) {
+        return c.getFloat(name, cat, def, min, max, comment, LANG + name);
+    }
+
+    private static int i(Configuration c, String name, String cat, int def, int min, int max, String comment) {
+        return c.getInt(name, cat, def, min, max, comment, LANG + name);
+    }
+
+    private static boolean b(Configuration c, String name, String cat, boolean def, String comment) {
+        return c.getBoolean(name, cat, def, comment, LANG + name);
     }
 }

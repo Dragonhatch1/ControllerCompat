@@ -29,6 +29,9 @@ import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
 import com.xyrth.controllercompat.input.GamepadAxis;
 import com.xyrth.controllercompat.input.GamepadButton;
 import com.xyrth.controllercompat.input.GamepadManager;
+import com.xyrth.controllercompat.radial.RadialActions;
+import com.xyrth.controllercompat.radial.RadialController;
+import com.xyrth.controllercompat.radial.gui.GuiRadialHub;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -54,6 +57,10 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
     private final boolean[] suppressed = new boolean[GamepadButton.COUNT];
     /** KeyBindings currently held down by the controller. */
     private final Set<KeyBinding> padHeld = Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Filled by the radial menu each tick: buttons it owns, and a shared button released as a tap. */
+    private final boolean[] radialBlocked = new boolean[GamepadButton.COUNT];
+    private final boolean[] radialTap = new boolean[GamepadButton.COUNT];
+    private final RadialController radial = RadialController.INSTANCE;
 
     private boolean wasInGame;
     private boolean sneakToggled;
@@ -81,6 +88,7 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         pad.poll();
         int[] presses = pad.takePresses();
         EntityClientPlayerMP player = mc.thePlayer;
+        RadialActions.INSTANCE.tick();
 
         if (player == null) {
             sneakToggled = false;
@@ -94,6 +102,7 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
             if (wasInGame) releaseAll();
             wasInGame = false;
             navigator.onScreenClosed();
+            radial.reset();
             return;
         }
 
@@ -109,16 +118,23 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         }
 
         if (inGame) {
+            radial.tick(presses, radialBlocked, radialTap);
             ensureMovementInput(player);
             applyInGame(player, presses);
-        } else if (mc.currentScreen != null) {
+        } else {
+            radial.reset();
+        }
+        if (!inGame && mc.currentScreen != null) {
             applyInGui(mc.currentScreen, presses);
         }
     }
 
     @SubscribeEvent
     public void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase != TickEvent.Phase.START) return;
+        if (event.phase == TickEvent.Phase.END) {
+            RadialActions.INSTANCE.afterFrame();
+            return;
+        }
 
         pad.poll();
 
@@ -129,6 +145,11 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         if (pad.isConnected() && mc.currentScreen != null) navigator.onFrame(dt); // free cursor in menus
 
         if (!pad.isConnected() || mc.thePlayer == null || mc.currentScreen != null || mc.isGamePaused()) return;
+
+        if (radial.isOpen()) {
+            radial.updateAim(); // the right stick aims the menu; the camera stays still
+            return;
+        }
 
         pad.stick(GamepadAxis.RIGHT_X, GamepadAxis.RIGHT_Y, ControllerConfig.rightDeadzone, stick);
         float mag = (float) Math.sqrt(stick[0] * stick[0] + stick[1] * stick[1]);
@@ -152,7 +173,7 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         for (Binding b : BindingManager.INSTANCE.resolved()) {
             int i = b.button.ordinal();
             int n = presses[i];
-            boolean held = !suppressed[i] && pad.isDown(b.button);
+            boolean held = (!suppressed[i] && pad.isDown(b.button) && !radialBlocked[i]) || radialTap[i];
 
             KeyBinding kb = b.keyBinding;
             // These two are only handled inside vanilla's keyboard-event loop, so a held KeyBinding never
@@ -221,6 +242,9 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
             case HOTBAR_NEXT:
                 player.inventory.changeCurrentItem(-1);
                 break;
+            case RADIAL_EDITOR:
+                mc.displayGuiScreen(new GuiRadialHub(null));
+                break;
         }
     }
 
@@ -231,6 +255,17 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
      * D-pad, left stick, A, X, Y and right stick drive {@link MenuNavigator}.
      */
     private void applyInGui(GuiScreen screen, int[] presses) {
+        // A screen waiting for "press a button on your controller" gets the first press, nothing else happens.
+        if (screen instanceof com.xyrth.controllercompat.client.gui.PadCapture
+            && ((com.xyrth.controllercompat.client.gui.PadCapture) screen).isCapturingPad()) {
+            for (GamepadButton b : GamepadButton.VALUES) {
+                if (presses[b.ordinal()] > 0) {
+                    ((com.xyrth.controllercompat.client.gui.PadCapture) screen).onPadButton(b);
+                    break;
+                }
+            }
+            return;
+        }
         // Setting a binding in Options > Controls: the first button pressed gets bound.
         if (ControllerColumn.isListening()) {
             if (!(screen instanceof GuiControls)) {

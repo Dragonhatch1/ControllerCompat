@@ -2,8 +2,8 @@ package com.xyrth.controllercompat.input;
 
 import java.util.Arrays;
 
-import com.xyrth.controllercompat.ControllerConfig;
 import com.xyrth.controllercompat.ControllerCompat;
+import com.xyrth.controllercompat.ControllerConfig;
 
 /**
  * Owns the active backend and the current controller state.
@@ -50,6 +50,11 @@ public final class GamepadManager {
         }
     }
 
+    /** Drops the open controller so the next poll picks again (e.g. after controllerIndex changed). */
+    public void reconnect() {
+        if (backend != null) backend.close();
+    }
+
     public void setListener(ConnectionListener listener) {
         this.listener = listener;
     }
@@ -61,7 +66,9 @@ public final class GamepadManager {
         if (now) {
             Arrays.fill(raw, false);
             backend.read(raw, axes);
-            raw[GamepadButton.LEFT_TRIGGER.ordinal()] = triggerDown(GamepadButton.LEFT_TRIGGER, GamepadAxis.LEFT_TRIGGER);
+            raw[GamepadButton.LEFT_TRIGGER.ordinal()] = triggerDown(
+                GamepadButton.LEFT_TRIGGER,
+                GamepadAxis.LEFT_TRIGGER);
             raw[GamepadButton.RIGHT_TRIGGER.ordinal()] = triggerDown(
                 GamepadButton.RIGHT_TRIGGER,
                 GamepadAxis.RIGHT_TRIGGER);

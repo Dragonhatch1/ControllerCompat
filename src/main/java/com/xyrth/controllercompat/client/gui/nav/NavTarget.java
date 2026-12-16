@@ -29,8 +29,11 @@ public final class NavTarget {
     public final int x, y, w, h;
     /** Optional payload: the Slot, GuiButton, GuiSlot... */
     public final Object handle;
-    /** For list rows (and buttons inside Controls rows): the list and its row index; otherwise null / -1. */
-    public final GuiSlot list;
+    /**
+     * For list rows (and controls inside rows): the list (a vanilla {@link GuiSlot} or Forge
+     * {@code GuiScrollingList}) and the row index; otherwise null / -1.
+     */
+    public final Object list;
     public final int row;
     /** False for list rows that are currently scrolled out of view. */
     public final boolean visible;
@@ -39,7 +42,7 @@ public final class NavTarget {
         this(kind, key, x, y, w, h, handle, null, -1, true);
     }
 
-    public NavTarget(Kind kind, Object key, int x, int y, int w, int h, Object handle, GuiSlot list, int row,
+    public NavTarget(Kind kind, Object key, int x, int y, int w, int h, Object handle, Object list, int row,
         boolean visible) {
         this.kind = kind;
         this.key = key;
@@ -64,11 +67,11 @@ public final class NavTarget {
     /** Identity of a list row (or of the n-th button inside a row) across rebuilds. */
     public static final class RowKey {
 
-        final GuiSlot list;
+        final Object list;
         final int row;
         final int column;
 
-        public RowKey(GuiSlot list, int row, int column) {
+        public RowKey(Object list, int row, int column) {
             this.list = list;
             this.row = row;
             this.column = column;

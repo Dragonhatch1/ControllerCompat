@@ -91,8 +91,7 @@ public final class BindingManager {
             this.id = id;
             this.button = button;
             this.keyBinding = keyBinding;
-            this.needsKeyInputEvent = !SELF_POLLED_IDS.contains(id) && !id.startsWith("key.hotbar.")
-                && !id.startsWith("key.controllercompat.");
+            this.needsKeyInputEvent = BindingManager.needsKeyInputEvent(id);
         }
     }
 
@@ -156,6 +155,24 @@ public final class BindingManager {
     public void resetAllToDefaults() {
         bindings.clear();
         bindings.putAll(DEFAULTS);
+    }
+
+    /** True if any installed keybind is bound to this controller button. */
+    public boolean hasBindings(GamepadButton b) {
+        for (Binding x : resolved) if (x.button == b) return true;
+        return false;
+    }
+
+    /** Keybinds bound to a controller button. */
+    public List<Binding> bindingsOn(GamepadButton b) {
+        List<Binding> out = new ArrayList<>();
+        for (Binding x : resolved) if (x.button == b) out.add(x);
+        return out;
+    }
+
+    /** True if nothing but a KeyInputEvent will make the keybind's owner notice a click. */
+    public static boolean needsKeyInputEvent(String id) {
+        return !SELF_POLLED_IDS.contains(id) && !id.startsWith("key.hotbar.") && !id.startsWith("key.controllercompat.");
     }
 
     /** True if some other installed keybind shares this keybind's controller button. */

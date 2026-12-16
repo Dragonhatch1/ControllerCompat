@@ -21,6 +21,8 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.inventory.Slot;
 
+import cpw.mods.fml.client.GuiScrollingList;
+
 import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiContainer;
@@ -33,6 +35,7 @@ public final class TargetCollector {
     /** Screen class -> its GuiTextField / GuiSlot fields (found once by reflection). */
     private final Map<Class<?>, List<Field>> textFieldFields = new HashMap<>();
     private final Map<Class<?>, List<Field>> listFields = new HashMap<>();
+    private final Map<Class<?>, List<Field>> forgeListFields = new HashMap<>();
     /** Screen fields that may hold buttons outside buttonList: GuiButton, GuiButton[] and collections. */
     private final Map<Class<?>, List<Field>> extraButtonFields = new HashMap<>();
     /** List entry class -> its GuiButton / GuiTextField fields (Forge config rows, mod lists). */
@@ -54,13 +57,16 @@ public final class TargetCollector {
      * @param focusList the list the current focus is in, or null. Only then are the rows just outside that list's
      *                  visible area included, so moving past the edge scrolls the list instead of jumping away.
      */
-    public List<NavTarget> collect(GuiScreen screen, GuiSlot focusList) {
+    public List<NavTarget> collect(GuiScreen screen, Object focusList) {
         List<NavTarget> out = new ArrayList<>();
         addButtons(screen, out);
         addExtraButtons(screen, out);
         addTextFields(screen, out);
         if (screen instanceof GuiContainer) addSlots((GuiContainer) screen, out);
         for (GuiSlot list : lists(screen)) addListRows(list, list == focusList, out);
+        if (ForgeScrollingLists.AVAILABLE) {
+            for (GuiScrollingList list : forgeLists(screen)) addForgeListRows(list, list == focusList, out);
+        }
         if (muiPresent) MuiTargets.collect(screen, out);
         return out;
     }
@@ -152,6 +158,11 @@ public final class TargetCollector {
     }
 
     // ---------------------------------------------------------------- scrolling lists
+
+    /** Vanilla GuiSlot lists on a screen. */
+    public List<GuiSlot> vanillaLists(GuiScreen screen) {
+        return lists(screen);
+    }
 
     private List<GuiSlot> lists(GuiScreen screen) {
         List<GuiSlot> out = new ArrayList<>();
@@ -288,6 +299,54 @@ public final class TargetCollector {
             any = true;
         }
         return any;
+    }
+
+    // ---------------------------------------------------------------- Forge GuiScrollingList (Mods list)
+
+    /** Forge lists on a screen (e.g. the Mods list). */
+    public List<GuiScrollingList> forgeLists(GuiScreen screen) {
+        List<GuiScrollingList> out = new ArrayList<>();
+        for (Field f : fields(screen.getClass(), GuiScrollingList.class, forgeListFields)) {
+            try {
+                Object v = f.get(screen);
+                if (v != null && !out.contains(v)) out.add((GuiScrollingList) v);
+            } catch (IllegalAccessException ignored) {}
+        }
+        return out;
+    }
+
+    private static void addForgeListRows(GuiScrollingList list, boolean includeNeighbours, List<NavTarget> out) {
+        int[] l = ForgeScrollingLists.layout(list);
+        if (l == null) return;
+        int top = l[0], bottom = l[1], left = l[2], rowWidth = l[3], slotHeight = l[4], firstRowTop = l[5],
+            size = l[6];
+        int rowH = slotHeight - 4;
+        int firstVisible = -1, lastVisible = -1;
+        for (int i = 0; i < size; i++) {
+            int rowTop = firstRowTop + i * slotHeight;
+            if (rowTop >= top && rowTop + rowH <= bottom) {
+                if (firstVisible < 0) firstVisible = i;
+                lastVisible = i;
+            }
+        }
+        for (int i = 0; i < size; i++) {
+            int rowTop = firstRowTop + i * slotHeight;
+            boolean visible = i >= firstVisible && i <= lastVisible && firstVisible >= 0;
+            boolean neighbour = includeNeighbours && (i == firstVisible - 1 || i == lastVisible + 1);
+            if (!visible && !neighbour) continue;
+            out.add(
+                new NavTarget(
+                    NavTarget.Kind.LIST_ROW,
+                    new NavTarget.RowKey(list, i, 0),
+                    left,
+                    rowTop,
+                    rowWidth,
+                    rowH,
+                    null,
+                    list,
+                    i,
+                    visible));
+        }
     }
 
     // ---------------------------------------------------------------- reflection cache

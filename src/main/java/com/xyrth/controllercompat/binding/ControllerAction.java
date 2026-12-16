@@ -13,7 +13,8 @@ public enum ControllerAction {
 
     PAUSE("key.controllercompat.pause"),
     HOTBAR_PREV("key.controllercompat.hotbarPrev"),
-    HOTBAR_NEXT("key.controllercompat.hotbarNext");
+    HOTBAR_NEXT("key.controllercompat.hotbarNext"),
+    RADIAL_EDITOR("key.controllercompat.radialEditor");
 
     public static final String CATEGORY = "key.categories.controllercompat";
 

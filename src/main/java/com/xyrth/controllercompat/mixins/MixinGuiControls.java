@@ -14,15 +14,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
-import com.xyrth.controllercompat.input.GamepadManager;
+import com.xyrth.controllercompat.radial.gui.GuiRadialHub;
 
 /**
- * Controls screen hooks: column header, keyboard/mouse handling while a controller binding is being set, and
+ * Controls screen hooks: the Radial Menus button, keyboard/mouse handling while a controller binding is being set, and
  * Reset All covering controller bindings too. The actual controller button press is picked up by
  * ControllerInputHandler on the next client tick.
  */
 @Mixin(GuiControls.class)
 public abstract class MixinGuiControls extends GuiScreen {
+
+    private static final int RADIAL_BUTTON_ID = 2001;
 
     /** The "Reset All" button. */
     @Shadow
@@ -50,9 +52,13 @@ public abstract class MixinGuiControls extends GuiScreen {
         ci.cancel();
     }
 
-    @Inject(method = "actionPerformed", at = @At("HEAD"))
+    @Inject(method = "actionPerformed", at = @At("HEAD"), cancellable = true)
     private void controllercompat$actionPerformed(GuiButton button, CallbackInfo ci) {
         if (button.id == 201) ControllerColumn.resetAll(); // Reset All
+        if (button.id == RADIAL_BUTTON_ID) {
+            mc.displayGuiScreen(new GuiRadialHub(this));
+            ci.cancel();
+        }
     }
 
     /** Vanilla only enables Reset All when a key differs; also enable it when a controller binding does. */
@@ -63,15 +69,9 @@ public abstract class MixinGuiControls extends GuiScreen {
         if (!BindingManager.INSTANCE.isAllDefault()) field_146493_s.enabled = true;
     }
 
-    /** Column header, in the empty slot right of the Touchscreen option button. */
-    @Inject(method = "drawScreen", at = @At("TAIL"))
-    private void controllercompat$drawHeader(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
-        boolean connected = GamepadManager.INSTANCE.isConnected();
-        String text = I18n.format(
-            connected ? "controllercompat.controls.column" : "controllercompat.controls.notConnected");
-        int centerX = width / 2 + ControllerColumn.ENTRY_X_FROM_CENTER
-            + ControllerColumn.PAD_X
-            + ControllerColumn.PAD_WIDTH / 2;
-        drawCenteredString(fontRendererObj, text, centerX, 50, connected ? 0xFFFFFF : 0xA0A0A0);
+    /** "Radial Menus..." in the empty slot right of the Touchscreen option button. */
+    @Inject(method = "initGui", at = @At("TAIL"))
+    private void controllercompat$addRadialButton(CallbackInfo ci) {
+        buttonList.add(new GuiButton(RADIAL_BUTTON_ID, width / 2 + 5, 42, 150, 20, I18n.format("controllercompat.controls.radial")));
     }
 }

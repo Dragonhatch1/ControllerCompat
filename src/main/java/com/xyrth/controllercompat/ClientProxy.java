@@ -5,7 +5,10 @@ import net.minecraftforge.common.MinecraftForge;
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.client.ControllerInputHandler;
+import com.xyrth.controllercompat.client.gui.config.ModOptionsFix;
 import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
+import com.xyrth.controllercompat.radial.RadialController;
+import com.xyrth.controllercompat.radial.RadialStore;
 import com.xyrth.controllercompat.input.GamepadManager;
 
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -19,6 +22,7 @@ public class ClientProxy extends CommonProxy {
     public void preInit(FMLPreInitializationEvent event) {
         super.preInit(event);
         ControllerConfig.init(event.getSuggestedConfigurationFile());
+        RadialStore.INSTANCE.load(event.getModConfigurationDirectory());
     }
 
     @Override
@@ -27,10 +31,15 @@ public class ClientProxy extends CommonProxy {
         ControllerAction.registerKeyBindings();
         MenuNavigator navigator = new MenuNavigator();
         MinecraftForge.EVENT_BUS.register(navigator); // highlight outline
+        MinecraftForge.EVENT_BUS.register(new ModOptionsFix()); // pause menu > Mod Options shows the real Mods list
+        MinecraftForge.EVENT_BUS.register(RadialController.INSTANCE); // radial menu overlay
         ControllerInputHandler handler = new ControllerInputHandler(navigator);
         FMLCommonHandler.instance()
             .bus()
             .register(handler);
+        FMLCommonHandler.instance()
+            .bus()
+            .register(new ControllerConfig.ChangeListener()); // in-game config screen
     }
 
     @Override

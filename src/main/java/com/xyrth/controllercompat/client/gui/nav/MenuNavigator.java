@@ -23,6 +23,7 @@ import com.xyrth.controllercompat.mixins.accessors.AccessorGuiContainer;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiOptionSlider;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiSlot;
 
+import cpw.mods.fml.client.GuiScrollingList;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 
 /**
@@ -93,7 +94,7 @@ public final class MenuNavigator {
         boolean x = presses[GamepadButton.X.ordinal()] > 0;
         boolean y = presses[GamepadButton.Y.ordinal()] > 0;
         int scroll = readScroll();
-        if (scroll != 0) cursor.wheel(scroll);
+        if (scroll != 0) scroll(scroll);
 
         if (!active) {
             if (dir == null && !a && !x && !y && !toggle) return false;
@@ -171,7 +172,14 @@ public final class MenuNavigator {
         }
 
         if (dir != null) {
-            if (focus.kind == NavTarget.Kind.SLIDER && dir[0] != 0) {
+            int[] beyond = screen instanceof NavEdgeHandler
+                ? ((NavEdgeHandler) screen).navigateBeyond(focus.centerX(), focus.centerY(), dir[0], dir[1])
+                : null;
+            if (beyond != null) {
+                // The screen turned a page: highlight what's now at the point it asked for.
+                NavTarget next = nearest(collector.collect(screen, null), beyond[0], beyond[1]);
+                if (next != null) focus = next;
+            } else if (focus.kind == NavTarget.Kind.SLIDER && dir[0] != 0) {
                 nudgeSlider((GuiButton) focus.handle, dir[0]);
             } else {
                 NavTarget next = pick(targets, focus, dir[0], dir[1]);
@@ -309,6 +317,35 @@ public final class MenuNavigator {
         return v < 0 ? 1 : -1;
     }
 
+    /**
+     * Right-stick scrolling. A mouse wheel event works for most screens; Forge lists (the Mods list) read the wheel
+     * in a way queued events never reach, so the relevant one is scrolled directly: the one holding the highlight,
+     * else the one under the pointer, else the only one on the screen.
+     */
+    private void scroll(int notches) {
+        cursor.wheel(notches);
+        if (screen == null) return;
+        // Vanilla lists also read the wheel inside their own drawing, where queued events never arrive.
+        GuiSlot vanilla = null;
+        if (focus != null && focus.list instanceof GuiSlot) vanilla = (GuiSlot) focus.list;
+        else {
+            List<GuiSlot> vl = collector.vanillaLists(screen);
+            if (vl.size() == 1) vanilla = vl.get(0);
+        }
+        if (vanilla != null) vanilla.scrollBy(-notches * vanilla.slotHeight / 2);
+        if (!ForgeScrollingLists.AVAILABLE) return;
+        List<GuiScrollingList> lists = collector.forgeLists(screen);
+        if (lists.isEmpty()) return;
+        GuiScrollingList target = null;
+        if (focus != null && focus.list instanceof GuiScrollingList) target = (GuiScrollingList) focus.list;
+        if (target == null) {
+            int[] p = cursor.guiPosition();
+            for (GuiScrollingList l : lists) if (ForgeScrollingLists.contains(l, p[0], p[1])) target = l;
+        }
+        if (target == null && lists.size() == 1) target = lists.get(0);
+        if (target != null) ForgeScrollingLists.wheel(target, notches);
+    }
+
     // ---------------------------------------------------------------- focus
 
     private NavTarget initialFocus(List<NavTarget> targets) {
@@ -384,12 +421,20 @@ public final class MenuNavigator {
     }
 
     private void scrollIntoView(NavTarget t) {
-        GuiSlot list = t.list;
-        if (list == null) return;
-        if (t.y < list.top) list.scrollBy(t.y - list.top - 4);
-        else list.scrollBy(t.y + t.h - list.bottom + 4);
+        if (t.list instanceof GuiSlot) {
+            GuiSlot list = (GuiSlot) t.list;
+            if (t.y < list.top) list.scrollBy(t.y - list.top - 4);
+            else list.scrollBy(t.y + t.h - list.bottom + 4);
+        } else if (t.list instanceof GuiScrollingList) {
+            GuiScrollingList list = (GuiScrollingList) t.list;
+            int top = ForgeScrollingLists.top(list), bottom = ForgeScrollingLists.bottom(list);
+            if (t.y < top) ForgeScrollingLists.scrollBy(list, t.y - top - 4);
+            else ForgeScrollingLists.scrollBy(list, t.y + t.h - bottom + 4);
+        } else {
+            return;
+        }
         // Positions changed: rebuild and find the same row again.
-        focus = rematch(collector.collect(screen, list));
+        focus = rematch(collector.collect(screen, t.list));
     }
 
     private void warpToFocus() {
@@ -402,12 +447,17 @@ public final class MenuNavigator {
 
     // ---------------------------------------------------------------- actions
 
+    /** Rows of lists that poll the mouse button instead of reading click events; they're clicked directly. */
     private static boolean isPlainRow(NavTarget t) {
         return t.kind == NavTarget.Kind.LIST_ROW && !(t.list instanceof GuiListExtended);
     }
 
     private void activate(NavTarget t, int button) {
         if (t == null) return;
+        if (isPlainRow(t) && t.list instanceof GuiScrollingList) {
+            if (button == 0) ForgeScrollingLists.click((GuiScrollingList) t.list, t.row);
+            return;
+        }
         if (isPlainRow(t)) {
             // Plain GuiSlot lists poll the mouse button instead of reading click events: click the row directly.
             if (button != 0) return;

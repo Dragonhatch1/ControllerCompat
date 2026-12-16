@@ -42,8 +42,7 @@ final class SdlGamepadBackend implements GamepadBackend {
         closeH = l.findStatic(gp, "SDL_CloseGamepad", MethodType.methodType(void.class, long.class));
         connected = l.findStatic(gp, "SDL_GamepadConnected", MethodType.methodType(boolean.class, long.class));
         name = l.findStatic(gp, "SDL_GetGamepadName", MethodType.methodType(String.class, long.class));
-        button = l
-            .findStatic(gp, "SDL_GetGamepadButton", MethodType.methodType(boolean.class, long.class, int.class));
+        button = l.findStatic(gp, "SDL_GetGamepadButton", MethodType.methodType(boolean.class, long.class, int.class));
         axis = l.findStatic(gp, "SDL_GetGamepadAxis", MethodType.methodType(short.class, long.class, int.class));
     }
 
@@ -58,7 +57,8 @@ final class SdlGamepadBackend implements GamepadBackend {
                 .findStatic(init, "SDL_WasInit", MethodType.methodType(int.class, int.class));
             int flags = (int) wasInit.invokeExact(SDL_INIT_GAMEPAD);
             if ((flags & SDL_INIT_GAMEPAD) == 0) {
-                ControllerCompat.LOG.info("SDL3 found but its gamepad subsystem is not initialised; skipping SDL backend");
+                ControllerCompat.LOG
+                    .info("SDL3 found but its gamepad subsystem is not initialised; skipping SDL backend");
                 return null;
             }
             return new SdlGamepadBackend(gp, stdinc);
