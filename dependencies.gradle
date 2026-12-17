@@ -37,6 +37,12 @@ dependencies {
     // ModularUI2: GUI framework (remap screen, radial menu). Pulls in GTNHLib transitively.
     api("com.github.GTNewHorizons:ModularUI2:2.4.3-1.7.10:dev")
 
+    // Optional: only compiled against, never bundled or required. The Controlling mixins load only when it's
+    // installed (see compat/LateMixins). Swap to devOnlyNonPublishable to also have it in the dev client.
+    compileOnly("com.github.GTNewHorizons:Controlling:2.1.10:dev") { transitive = false }
+
     // lwjgl3ify is only needed at runtime (Java 17+). We talk to its SDL3/GLFW backend through
     // MethodHandles, so nothing LWJGL3 is needed on the compile classpath.
+
+    devOnlyNonPublishable("com.github.GTNewHorizons:Controlling:2.1.10:dev")
 }

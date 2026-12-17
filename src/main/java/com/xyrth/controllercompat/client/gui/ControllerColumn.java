@@ -27,6 +27,19 @@ public final class ControllerColumn {
     public static final int EXTRA_LIST_WIDTH = 60;
     /** Keeps the scrollbar just right of the wider rows. */
     public static final int EXTRA_SCROLLBAR_X = 12;
+    /**
+     * Controlling's rows (its visual-keyboard button added): label to 95, key 105..200, then ours
+     *
+     * <pre>
+     *   controller 204..264 | visual keyboard 268..286 [204..222] | reset 290..340 [224..274]
+     * </pre>
+     *
+     * Its list is 32 wider than vanilla's and takes our extra width too, so rows can reach 342 before its scrollbar.
+     */
+    public static final int CONTROLLING_PAD_X = 204;
+    public static final int CONTROLLING_KEYBOARD_X = 268;
+    public static final int CONTROLLING_RESET_X = 290;
+
     /** Entry x relative to the screen centre: GuiSlot centres the list, then adds 2. */
     public static final int ENTRY_X_FROM_CENTER = -(220 + 32 + EXTRA_LIST_WIDTH) / 2 + 2;
 
