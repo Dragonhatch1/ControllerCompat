@@ -208,8 +208,10 @@ public final class ControllerConfig {
             1,
             20,
             "Ticks between repeats while a direction is held.");
-        if (c.getCategory(CAT_MENUS).containsKey("freeCursorSpeed")) {
-            c.getCategory(CAT_MENUS).remove("freeCursorSpeed"); // replaced by pointerSensitivity
+        if (c.getCategory(CAT_MENUS)
+            .containsKey("freeCursorSpeed")) {
+            c.getCategory(CAT_MENUS)
+                .remove("freeCursorSpeed"); // replaced by pointerSensitivity
         }
         pointerSensitivity = f(
             c,
@@ -243,7 +245,10 @@ public final class ControllerConfig {
             "Forge's pause-menu 'Mod Options' screen is an unfinished placeholder (Test 1 / TEST 2 / DISABLED). "
                 + "If true, it opens the real Mods list instead, where every mod's Config button works in-game.");
 
-        category(c, CAT_RADIAL, "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
+        category(
+            c,
+            CAT_RADIAL,
+            "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
         radialSize = f(c, "radialSize", CAT_RADIAL, 90f, 50f, 200f, "Radius of the radial menu, in GUI pixels.");
         radialInnerSize = f(
             c,
@@ -253,7 +258,14 @@ public final class ControllerConfig {
             16f,
             120f,
             "Radius of the centre circle, in GUI pixels.");
-        radialOpacity = f(c, "radialOpacity", CAT_RADIAL, 0.7f, 0.2f, 1f, "How solid the slices are (1 = fully solid).");
+        radialOpacity = f(
+            c,
+            "radialOpacity",
+            CAT_RADIAL,
+            0.7f,
+            0.2f,
+            1f,
+            "How solid the slices are (1 = fully solid).");
         radialDimWorld = f(
             c,
             "radialDimWorld",
@@ -303,8 +315,7 @@ public final class ControllerConfig {
         c.setCategoryLanguageKey(cat, LANG + "cat." + cat);
     }
 
-    private static float f(Configuration c, String name, String cat, float def, float min, float max,
-        String comment) {
+    private static float f(Configuration c, String name, String cat, float def, float min, float max, String comment) {
         return c.getFloat(name, cat, def, min, max, comment, LANG + name);
     }
 
