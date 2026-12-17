@@ -16,6 +16,12 @@ public interface AccessorGuiContainer {
     @Accessor("guiTop")
     int controllercompat$getGuiTop();
 
+    @Accessor("xSize")
+    int controllercompat$getXSize();
+
+    @Accessor("ySize")
+    int controllercompat$getYSize();
+
     /** mode 1 = shift-click (quick move). Subclasses such as the creative inventory override this. */
     @Invoker("handleMouseClick")
     void controllercompat$handleMouseClick(Slot slot, int slotId, int mouseButton, int mode);

@@ -21,7 +21,9 @@ public final class NavTarget {
         /** Row of a scrolling list (worlds, servers, resource packs...). */
         LIST_ROW,
         /** ModularUI2 widget. */
-        WIDGET
+        WIDGET,
+        /** Creative inventory tab (drawn and clicked by the screen itself, not a button). */
+        TAB
     }
 
     public final Kind kind;

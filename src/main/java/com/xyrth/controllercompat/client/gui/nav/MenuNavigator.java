@@ -557,6 +557,8 @@ public final class MenuNavigator {
                 return 0xFF55FFFF; // cyan
             case LIST_ROW:
                 return 0xFF5555FF; // blue
+            case TAB:
+                return 0xFFFFAA00; // orange
             default:
                 return 0xFFFF55FF; // magenta: ModularUI2 widget
         }

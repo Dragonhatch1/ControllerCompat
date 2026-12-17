@@ -19,6 +19,7 @@ import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.inventory.Slot;
 
 import cpw.mods.fml.client.GuiScrollingList;
@@ -70,6 +71,7 @@ public final class TargetCollector {
         }
         if (muiPresent) MuiTargets.collect(screen, out);
         if (screen instanceof GuiContainer) addNeiSearch(out);
+        if (screen instanceof GuiContainerCreative) CreativeTabTargets.collect((GuiContainerCreative) screen, out);
         return out;
     }
 
