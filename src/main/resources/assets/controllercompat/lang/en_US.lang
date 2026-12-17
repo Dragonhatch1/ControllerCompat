@@ -26,6 +26,7 @@ controllercompat.config.menuStickThreshold=Menu Stick Push Distance
 controllercompat.config.menuRepeatDelayTicks=Hold Delay Before Repeat
 controllercompat.config.menuRepeatRateTicks=Repeat Speed
 controllercompat.config.freeCursorSpeed=Free Cursor Speed
+controllercompat.config.onScreenKeyboard=On-screen Keyboard
 controllercompat.config.debugTargets=Show Highlight Targets (Debug)
 controllercompat.config.fixModOptionsScreen=Fix Pause Menu 'Mod Options'
 key.controllercompat.radialEditor=Open Radial Menu Editor

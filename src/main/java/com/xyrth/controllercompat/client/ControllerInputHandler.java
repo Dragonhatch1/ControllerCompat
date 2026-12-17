@@ -18,13 +18,14 @@ import net.minecraft.util.MovementInputFromOptions;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.ControllerConfig;
+import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.binding.BindingManager.Binding;
 import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.binding.KeyBindingAccess;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
+import com.xyrth.controllercompat.client.gui.keyboard.OnScreenKeyboard;
 import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
 import com.xyrth.controllercompat.input.GamepadAxis;
 import com.xyrth.controllercompat.input.GamepadButton;
@@ -87,6 +88,8 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
 
         pad.poll();
         int[] presses = pad.takePresses();
+        OnScreenKeyboard.INSTANCE.noteController(presses);
+        OnScreenKeyboard.INSTANCE.checkPhysicalInput();
         EntityClientPlayerMP player = mc.thePlayer;
         RadialActions.INSTANCE.tick();
 
@@ -281,6 +284,10 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
             return;
         }
 
+        // The on-screen keyboard, while it shows, takes every controller press.
+        OnScreenKeyboard keyboard = OnScreenKeyboard.INSTANCE;
+        if (keyboard.tick(screen, presses)) return;
+
         boolean back = presses[GamepadButton.B.ordinal()] > 0 || presses[GamepadButton.START.ordinal()] > 0;
         if (back) {
             if (screen instanceof GuiControls && ((GuiControls) screen).buttonId != null) {
@@ -293,6 +300,11 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         }
 
         navigator.tick(screen, presses);
+        // A on a text box the keyboard was closed on brings it back.
+        if (presses[GamepadButton.A.ordinal()] > 0) {
+            int[] f = navigator.focusCentre();
+            if (f != null) keyboard.reopenIfOn(f[0], f[1]);
+        }
 
         // The inventory button also closes containers, unless menu navigation uses that button (A/X/Y).
         if (screen instanceof GuiContainer) {
@@ -345,8 +357,7 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
     @Override
     public void onConnectionChanged(boolean connected, String name) {
         if (!ControllerConfig.announceConnection) return;
-        pendingMessage = connected
-            ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
+        pendingMessage = connected ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
             : EnumChatFormatting.YELLOW + "Controller disconnected: " + EnumChatFormatting.WHITE + name;
         if (!connected) sneakToggled = false;
     }

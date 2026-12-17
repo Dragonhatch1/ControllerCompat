@@ -63,6 +63,8 @@ public final class ControllerConfig {
     /** Free cursor speed, GUI pixels per second at full stick. */
     public static float freeCursorSpeed = 220f;
     public static boolean debugTargets = false;
+    /** On-screen keyboard when a text box is used with the controller. */
+    public static boolean onScreenKeyboard = true;
     public static boolean fixModOptionsScreen = true;
 
     // Radial menus (their slices and groups live in controllercompat-radial.json)
@@ -201,6 +203,13 @@ public final class ControllerConfig {
             20f,
             2000f,
             "Free cursor (R3 in menus) speed, GUI pixels per second at full left-stick deflection.");
+        onScreenKeyboard = b(
+            c,
+            "onScreenKeyboard",
+            CAT_MENUS,
+            true,
+            "Show an on-screen keyboard when a text box (chat, signs, search boxes...) is used with the controller. "
+                + "It never shows for the real keyboard and mouse.");
         debugTargets = b(
             c,
             "debugTargets",
@@ -217,10 +226,7 @@ public final class ControllerConfig {
             "Forge's pause-menu 'Mod Options' screen is an unfinished placeholder (Test 1 / TEST 2 / DISABLED). "
                 + "If true, it opens the real Mods list instead, where every mod's Config button works in-game.");
 
-        category(
-            c,
-            CAT_RADIAL,
-            "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
+        category(c, CAT_RADIAL, "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
         radialSize = f(c, "radialSize", CAT_RADIAL, 90f, 50f, 200f, "Radius of the radial menu, in GUI pixels.");
         radialInnerSize = f(
             c,
@@ -230,14 +236,7 @@ public final class ControllerConfig {
             16f,
             120f,
             "Radius of the centre circle, in GUI pixels.");
-        radialOpacity = f(
-            c,
-            "radialOpacity",
-            CAT_RADIAL,
-            0.7f,
-            0.2f,
-            1f,
-            "How solid the slices are (1 = fully solid).");
+        radialOpacity = f(c, "radialOpacity", CAT_RADIAL, 0.7f, 0.2f, 1f, "How solid the slices are (1 = fully solid).");
         radialDimWorld = f(
             c,
             "radialDimWorld",
@@ -287,7 +286,8 @@ public final class ControllerConfig {
         c.setCategoryLanguageKey(cat, LANG + "cat." + cat);
     }
 
-    private static float f(Configuration c, String name, String cat, float def, float min, float max, String comment) {
+    private static float f(Configuration c, String name, String cat, float def, float min, float max,
+        String comment) {
         return c.getFloat(name, cat, def, min, max, comment, LANG + name);
     }
 
