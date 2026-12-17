@@ -13,21 +13,22 @@ import net.minecraft.client.settings.GameSettings;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.util.ChatComponentText;
 import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.potion.Potion;
 import net.minecraft.util.MovementInputFromOptions;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
-import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.ControllerConfig;
+import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.binding.BindingManager.Binding;
 import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.binding.KeyBindingAccess;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
 import com.xyrth.controllercompat.client.gui.keyboard.OnScreenKeyboard;
-import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
 import com.xyrth.controllercompat.client.gui.nav.NeiSupport;
+import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
 import com.xyrth.controllercompat.input.GamepadAxis;
 import com.xyrth.controllercompat.input.GamepadButton;
 import com.xyrth.controllercompat.input.GamepadManager;
@@ -59,6 +60,12 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
     private final boolean[] suppressed = new boolean[GamepadButton.COUNT];
     /** KeyBindings currently held down by the controller. */
     private final Set<KeyBinding> padHeld = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    /**
+     * The controller is holding (or has toggled on) Sneak. Read by {@link ControllerMovementInput}, because some mods
+     * (Controlling) make keybinds on Shift / Ctrl / Alt report "not pressed" unless that key is physically down.
+     */
+    static volatile boolean controllerSneak;
     /** Filled by the radial menu each tick: buttons it owns, and a shared button released as a tap. */
     private final boolean[] radialBlocked = new boolean[GamepadButton.COUNT];
     private final boolean[] radialTap = new boolean[GamepadButton.COUNT];
@@ -96,6 +103,7 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
 
         if (player == null) {
             sneakToggled = false;
+            controllerSneak = false;
         } else {
             flushMessages(player);
         }
@@ -211,12 +219,32 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         if (toggledSneak != null) {
             KeyBindingAccess.setPressed(toggledSneak, sneakToggled || physicallyHeld(toggledSneak));
         }
+        controllerSneak = padHeld.contains(gs.keyBindSneak) || (toggledSneak != null && sneakToggled);
+        if (padHeld.contains(gs.keyBindSprint)) sprintIfVetoed(player, gs);
 
         // Mods usually check their keybinds in a KeyInputEvent handler, which vanilla only fires for real
         // keyboard events. Fire one so modded keybinds bound to the controller work too.
         if (fireKeyInput) {
             FMLCommonHandler.instance()
                 .fireKeyInput();
+        }
+    }
+
+    /**
+     * Controlling only lets a keybind on Shift / Ctrl / Alt count as pressed while that key is physically down, so
+     * Sprint (Left Ctrl by default) held on the controller is ignored by vanilla. When that happens, start sprinting
+     * the way vanilla's own check would (vanilla stops it again as usual).
+     */
+    private void sprintIfVetoed(EntityClientPlayerMP player, GameSettings gs) {
+        if (gs.keyBindSprint.getIsKeyPressed()) return; // vanilla handles it
+        boolean fedEnough = player.getFoodStats()
+            .getFoodLevel() > 6 || player.capabilities.allowFlying;
+        if (!player.isSprinting() && player.movementInput != null
+            && player.movementInput.moveForward >= 0.8f
+            && fedEnough
+            && !player.isUsingItem()
+            && !player.isPotionActive(Potion.blindness)) {
+            player.setSprinting(true);
         }
     }
 
@@ -360,10 +388,12 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
     @Override
     public void onConnectionChanged(boolean connected, String name) {
         if (!ControllerConfig.announceConnection) return;
-        pendingMessage = connected
-            ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
+        pendingMessage = connected ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
             : EnumChatFormatting.YELLOW + "Controller disconnected: " + EnumChatFormatting.WHITE + name;
-        if (!connected) sneakToggled = false;
+        if (!connected) {
+            sneakToggled = false;
+            controllerSneak = false;
+        }
     }
 
     private void flushMessages(EntityClientPlayerMP player) {

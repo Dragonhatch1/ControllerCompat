@@ -26,6 +26,14 @@ public class ControllerMovementInput extends MovementInputFromOptions {
     public void updatePlayerMoveState() {
         super.updatePlayerMoveState();
 
+        // Sneak held or toggled on the controller, even where a mod (Controlling) makes the Shift-bound keybind
+        // report "not pressed" because Shift itself isn't down.
+        if (!sneak && ControllerInputHandler.controllerSneak && Minecraft.getMinecraft().currentScreen == null) {
+            sneak = true;
+            moveForward *= 0.3f; // vanilla's sneak slow-down for the keyboard part
+            moveStrafe *= 0.3f;
+        }
+
         GamepadManager pad = GamepadManager.INSTANCE;
         if (!pad.isConnected() || Minecraft.getMinecraft().currentScreen != null) return;
 
