@@ -62,8 +62,10 @@ public final class MenuNavigator {
     /** Last highlighted point per screen class, so returning to a menu lands on the button you left from. */
     private final Map<Class<?>, int[]> memory = new HashMap<>();
 
-    /** Free cursor mode; {@link #manualFree} if the player chose it with R3 (kept across screens). */
+    /** Free cursor mode; {@link #manualFree} if chosen (R3 or the config), not forced by a screen with no targets. */
     private boolean freeMode, manualFree;
+    /** The mode the player picked with R3 in this visit to the menus (kept across screens), or null: the config's. */
+    private Boolean chosenFree;
     private float freeX, freeY;
     private boolean stickWasIdle = true;
     private final float[] stick = new float[2];
@@ -101,8 +103,18 @@ public final class MenuNavigator {
             // First input only switches to the controller, like a console: nothing is clicked or moved yet.
             active = true;
             List<NavTarget> targets = collector.collect(screen, null);
-            if (toggle || targets.isEmpty()) enterFree(toggle);
-            else enterHighlight(initialFocus(targets));
+            boolean prefer = preferFree();
+            if (toggle) chosenFree = !prefer; // R3 as the first input picks the other mode
+            if (targets.isEmpty() || (toggle ? !prefer : prefer)) {
+                enterFree(toggle ? true : prefer);
+                // Cursor mode: the pointer is already on screen, so a first A / X clicks right away.
+                if (!toggle && (a || x || y)) {
+                    tickFree(a, x, y);
+                    processPendingClick();
+                }
+            } else {
+                enterHighlight(initialFocus(targets));
+            }
             return true;
         }
 
@@ -110,9 +122,13 @@ public final class MenuNavigator {
             if (freeMode) {
                 List<NavTarget> targets = collector.collect(screen, null);
                 int[] p = cursor.guiPosition();
-                if (!targets.isEmpty()) enterHighlight(nearest(targets, p[0], p[1]));
+                if (!targets.isEmpty()) {
+                    enterHighlight(nearest(targets, p[0], p[1]));
+                    chosenFree = false;
+                }
             } else {
                 enterFree(true);
+                chosenFree = true;
             }
             return true;
         }
@@ -255,13 +271,20 @@ public final class MenuNavigator {
             active = false;
             freeMode = false;
             manualFree = false;
+            chosenFree = null; // next time in the menus, start in the config's mode again
             cursor.show();
         } else if (active) {
-            // Stay on the controller across screens.
+            // Stay on the controller across screens, in the mode chosen (R3) or configured.
             List<NavTarget> targets = collector.collect(next, null);
-            if (manualFree || targets.isEmpty()) enterFree(manualFree);
+            boolean free = preferFree();
+            if (free || targets.isEmpty()) enterFree(free);
             else enterHighlight(initialFocus(targets));
         }
+    }
+
+    /** Free cursor wanted: the player's R3 choice this visit, else the config's start mode. */
+    private boolean preferFree() {
+        return chosenFree != null ? chosenFree : ControllerConfig.menusStartInCursor();
     }
 
     private void deactivate() {
@@ -541,10 +564,7 @@ public final class MenuNavigator {
         }
         String mode = !active ? "mouse" : freeMode ? (manualFree ? "free cursor" : "free cursor (auto)") : "highlight";
         String info = gui.getClass()
-            .getName() + "  |  "
-            + targets.size()
-            + " targets  |  "
-            + mode;
+            .getName() + "  |  " + targets.size() + " targets  |  " + mode;
         mc.fontRenderer.drawStringWithShadow(info, 2, 2, 0xFFFF55);
     }
 

@@ -22,6 +22,7 @@ controllercompat.config.toggleSneak=Toggle Sneak
 controllercompat.config.announceConnection=Announce Connect/Disconnect
 controllercompat.config.controllerIndex=Controller Number
 controllercompat.config.menuNavigation=Menu Navigation
+controllercompat.config.menuStartMode=Menus Start With
 controllercompat.config.menuStickThreshold=Menu Stick Push Distance
 controllercompat.config.menuRepeatDelayTicks=Hold Delay Before Repeat
 controllercompat.config.menuRepeatRateTicks=Repeat Speed

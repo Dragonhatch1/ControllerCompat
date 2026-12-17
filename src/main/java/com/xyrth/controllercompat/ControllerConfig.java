@@ -54,6 +54,9 @@ public final class ControllerConfig {
 
     // Menus
     public static boolean menuNavigation = true;
+    /** Menu control mode to start in: "highlight" (jump between buttons and slots) or "cursor" (a mouse pointer). */
+    public static final String MENU_HIGHLIGHT = "highlight", MENU_CURSOR = "cursor";
+    public static String menuStartMode = MENU_HIGHLIGHT;
     /** How far past the deadzone the left stick must go to move the menu highlight (0..1 of the usable range). */
     public static float menuStickThreshold = 0.5f;
     /** Ticks (1/20 s) a direction must be held before it starts repeating. */
@@ -170,6 +173,14 @@ public final class ControllerConfig {
             CAT_MENUS,
             true,
             "Move a highlight between buttons and slots with the D-pad / left stick (A clicks, B goes back).");
+        menuStartMode = s(
+            c,
+            "menuStartMode",
+            CAT_MENUS,
+            MENU_HIGHLIGHT,
+            "How menus start when used with the controller: 'highlight' jumps between buttons and slots, 'cursor' shows "
+                + "a mouse pointer moved with the left stick. R3 switches between them in any menu.",
+            new String[] { MENU_HIGHLIGHT, MENU_CURSOR });
         menuStickThreshold = f(
             c,
             "menuStickThreshold",
@@ -226,10 +237,7 @@ public final class ControllerConfig {
             "Forge's pause-menu 'Mod Options' screen is an unfinished placeholder (Test 1 / TEST 2 / DISABLED). "
                 + "If true, it opens the real Mods list instead, where every mod's Config button works in-game.");
 
-        category(
-            c,
-            CAT_RADIAL,
-            "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
+        category(c, CAT_RADIAL, "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
         radialSize = f(c, "radialSize", CAT_RADIAL, 90f, 50f, 200f, "Radius of the radial menu, in GUI pixels.");
         radialInnerSize = f(
             c,
@@ -239,14 +247,7 @@ public final class ControllerConfig {
             16f,
             120f,
             "Radius of the centre circle, in GUI pixels.");
-        radialOpacity = f(
-            c,
-            "radialOpacity",
-            CAT_RADIAL,
-            0.7f,
-            0.2f,
-            1f,
-            "How solid the slices are (1 = fully solid).");
+        radialOpacity = f(c, "radialOpacity", CAT_RADIAL, 0.7f, 0.2f, 1f, "How solid the slices are (1 = fully solid).");
         radialDimWorld = f(
             c,
             "radialDimWorld",
@@ -296,12 +297,24 @@ public final class ControllerConfig {
         c.setCategoryLanguageKey(cat, LANG + "cat." + cat);
     }
 
-    private static float f(Configuration c, String name, String cat, float def, float min, float max, String comment) {
+    private static float f(Configuration c, String name, String cat, float def, float min, float max,
+        String comment) {
         return c.getFloat(name, cat, def, min, max, comment, LANG + name);
     }
 
     private static int i(Configuration c, String name, String cat, int def, int min, int max, String comment) {
         return c.getInt(name, cat, def, min, max, comment, LANG + name);
+    }
+
+    private static String s(Configuration c, String name, String cat, String def, String comment, String[] valid) {
+        String v = c.getString(name, cat, def, comment, valid, LANG + name);
+        for (String ok : valid) if (ok.equals(v)) return ok;
+        return def;
+    }
+
+    /** True when menus should start with the mouse pointer instead of the highlight. */
+    public static boolean menusStartInCursor() {
+        return MENU_CURSOR.equals(menuStartMode);
     }
 
     private static boolean b(Configuration c, String name, String cat, boolean def, String comment) {
