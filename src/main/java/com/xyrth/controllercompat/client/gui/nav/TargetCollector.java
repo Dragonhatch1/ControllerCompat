@@ -71,6 +71,7 @@ public final class TargetCollector {
         }
         if (muiPresent) MuiTargets.collect(screen, out);
         if (screen instanceof GuiContainer) addNeiSearch(out);
+        NeiSupport.collect(screen, out);
         if (screen instanceof GuiContainerCreative) CreativeTabTargets.collect((GuiContainerCreative) screen, out);
         return out;
     }

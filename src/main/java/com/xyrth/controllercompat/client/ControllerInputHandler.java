@@ -26,6 +26,7 @@ import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.binding.KeyBindingAccess;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
 import com.xyrth.controllercompat.client.gui.keyboard.OnScreenKeyboard;
+import com.xyrth.controllercompat.client.gui.nav.NeiSupport;
 import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
 import com.xyrth.controllercompat.input.GamepadAxis;
 import com.xyrth.controllercompat.input.GamepadButton;
@@ -300,6 +301,8 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         }
 
         navigator.tick(screen, presses);
+        // NEI: LB / RB show recipe / usage, triggers switch recipe tabs, right stick left / right turns pages.
+        NeiSupport.tick(screen, presses, navigator.focusCentre());
         // A on a text box the keyboard was closed on brings it back.
         if (presses[GamepadButton.A.ordinal()] > 0) {
             int[] f = navigator.focusCentre();

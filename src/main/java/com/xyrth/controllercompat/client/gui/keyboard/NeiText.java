@@ -128,7 +128,7 @@ public final class NeiText {
                 if (isFocusedField(v)) return v;
             }
             for (Field f : screenFields(screen.getClass())) {
-                Object v = f.get(screen);
+                Object v = f.get(Modifier.isStatic(f.getModifiers()) ? null : screen);
                 if (isFocusedField(v)) return v;
             }
         } catch (Throwable ignored) {}
@@ -149,7 +149,7 @@ public final class NeiText {
         List<Field> out = new ArrayList<>();
         for (Class<?> k = c; k != null && k != GuiScreen.class && k != Object.class; k = k.getSuperclass()) {
             for (Field f : k.getDeclaredFields()) {
-                if (!Modifier.isStatic(f.getModifiers()) && TEXT_FIELD.isAssignableFrom(f.getType())) {
+                if (TEXT_FIELD.isAssignableFrom(f.getType())) { // static too: the recipe screen's search box
                     try {
                         f.setAccessible(true);
                         out.add(f);
