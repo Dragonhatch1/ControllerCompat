@@ -70,7 +70,8 @@ public final class NeiText {
         } catch (Throwable t) {
             status = "NEI: " + t;
             if (!(t instanceof ClassNotFoundException)) {
-                ControllerCompat.LOG.warn("NEI found but its text boxes couldn't be read; no on-screen keyboard there", t);
+                ControllerCompat.LOG
+                    .warn("NEI found but its text boxes couldn't be read; no on-screen keyboard there", t);
             }
             tf = null; // no NEI, or a version without these
         }

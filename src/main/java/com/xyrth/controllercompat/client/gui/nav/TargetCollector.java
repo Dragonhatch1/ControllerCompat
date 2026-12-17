@@ -22,14 +22,14 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.inventory.Slot;
 
-import cpw.mods.fml.client.GuiScrollingList;
-
 import com.xyrth.controllercompat.ControllerCompat;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
 import com.xyrth.controllercompat.client.gui.keyboard.NeiText;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiContainer;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiScreen;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiSlot;
+
+import cpw.mods.fml.client.GuiScrollingList;
 
 /** Finds everything on a screen the highlight can land on. */
 public final class TargetCollector {
@@ -91,8 +91,8 @@ public final class TargetCollector {
         List<Field> fs = extraButtonFields.get(screen.getClass());
         if (fs == null) {
             fs = new ArrayList<>();
-            for (Class<?> c = screen.getClass(); c != null && c != GuiScreen.class && c != Object.class; c = c
-                .getSuperclass()) {
+            for (Class<?> c = screen.getClass(); c != null && c != GuiScreen.class
+                && c != Object.class; c = c.getSuperclass()) {
                 for (Field f : c.getDeclaredFields()) {
                     Class<?> t = f.getType();
                     if (Modifier.isStatic(f.getModifiers())) continue;
@@ -155,7 +155,8 @@ public final class TargetCollector {
         if (!NeiText.present()) return;
         int[] r = NeiText.searchBox();
         Object key = NeiText.searchWidget();
-        if (r != null && key != null) out.add(new NavTarget(NavTarget.Kind.TEXT_FIELD, key, r[0], r[1], r[2], r[3], key));
+        if (r != null && key != null)
+            out.add(new NavTarget(NavTarget.Kind.TEXT_FIELD, key, r[0], r[1], r[2], r[3], key));
     }
 
     private static void addSlots(GuiContainer gui, List<NavTarget> out) {
@@ -331,8 +332,7 @@ public final class TargetCollector {
     private static void addForgeListRows(GuiScrollingList list, boolean includeNeighbours, List<NavTarget> out) {
         int[] l = ForgeScrollingLists.layout(list);
         if (l == null) return;
-        int top = l[0], bottom = l[1], left = l[2], rowWidth = l[3], slotHeight = l[4], firstRowTop = l[5],
-            size = l[6];
+        int top = l[0], bottom = l[1], left = l[2], rowWidth = l[3], slotHeight = l[4], firstRowTop = l[5], size = l[6];
         int rowH = slotHeight - 4;
         int firstVisible = -1, lastVisible = -1;
         for (int i = 0; i < size; i++) {

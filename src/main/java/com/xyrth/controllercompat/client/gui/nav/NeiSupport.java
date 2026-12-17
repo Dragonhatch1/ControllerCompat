@@ -282,7 +282,8 @@ public final class NeiSupport {
             Object items = ITEM_PANEL == null ? null : ITEM_PANEL.get(null);
             Object bookmarks = BOOKMARK_PANEL == null ? null : BOOKMARK_PANEL.get(null);
             Object target = widgets.contains(items) ? items : null;
-            if (bookmarks != null && widgets.contains(bookmarks) && focus != null && inside(bookmarks, focus)) target = bookmarks;
+            if (bookmarks != null && widgets.contains(bookmarks) && focus != null && inside(bookmarks, focus))
+                target = bookmarks;
             if (target == null && bookmarks != null && widgets.contains(bookmarks)) target = bookmarks;
             if (target == null) return false;
             SHIFT_PAGE.invoke(GET_GRID.invoke(target), dir);

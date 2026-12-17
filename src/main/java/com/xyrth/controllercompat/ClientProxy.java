@@ -7,9 +7,9 @@ import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.client.ControllerInputHandler;
 import com.xyrth.controllercompat.client.gui.config.ModOptionsFix;
 import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
+import com.xyrth.controllercompat.input.GamepadManager;
 import com.xyrth.controllercompat.radial.RadialController;
 import com.xyrth.controllercompat.radial.RadialStore;
-import com.xyrth.controllercompat.input.GamepadManager;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
@@ -33,7 +33,8 @@ public class ClientProxy extends CommonProxy {
         MinecraftForge.EVENT_BUS.register(navigator); // highlight outline
         MinecraftForge.EVENT_BUS.register(new ModOptionsFix()); // pause menu > Mod Options shows the real Mods list
         MinecraftForge.EVENT_BUS.register(RadialController.INSTANCE); // radial menu overlay
-        MinecraftForge.EVENT_BUS.register(com.xyrth.controllercompat.client.gui.keyboard.OnScreenKeyboard.INSTANCE); // on-screen keyboard
+        MinecraftForge.EVENT_BUS.register(com.xyrth.controllercompat.client.gui.keyboard.OnScreenKeyboard.INSTANCE); // on-screen
+                                                                                                                     // keyboard
         ControllerInputHandler handler = new ControllerInputHandler(navigator);
         FMLCommonHandler.instance()
             .bus()

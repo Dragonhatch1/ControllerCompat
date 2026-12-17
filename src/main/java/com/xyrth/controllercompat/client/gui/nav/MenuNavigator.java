@@ -541,7 +541,10 @@ public final class MenuNavigator {
         }
         String mode = !active ? "mouse" : freeMode ? (manualFree ? "free cursor" : "free cursor (auto)") : "highlight";
         String info = gui.getClass()
-            .getName() + "  |  " + targets.size() + " targets  |  " + mode;
+            .getName() + "  |  "
+            + targets.size()
+            + " targets  |  "
+            + mode;
         mc.fontRenderer.drawStringWithShadow(info, 2, 2, 0xFFFF55);
     }
 

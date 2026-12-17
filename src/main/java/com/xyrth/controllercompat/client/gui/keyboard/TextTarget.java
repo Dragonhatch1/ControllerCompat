@@ -72,22 +72,46 @@ public final class TextTarget {
         Object mui = MuiText.focused(screen);
         if (mui != null) {
             int[] r = MuiText.rect(mui);
-            return new TextTarget(MuiText.text(mui), MuiText.cursor(mui), r[0], r[1], r[2], r[3], "Text", mui, Kind.MUI);
+            return new TextTarget(
+                MuiText.text(mui),
+                MuiText.cursor(mui),
+                r[0],
+                r[1],
+                r[2],
+                r[3],
+                "Text",
+                mui,
+                Kind.MUI);
         }
         Object nei = NeiText.focused(screen);
         if (nei != null) {
             GuiTextField f = NeiText.inner(nei);
             if (f != null) {
-                return new TextTarget(f.getText(), f.getCursorPosition(), f.xPosition, f.yPosition, f.width, f.height,
-                    "Search", nei, Kind.NEI);
+                return new TextTarget(
+                    f.getText(),
+                    f.getCursorPosition(),
+                    f.xPosition,
+                    f.yPosition,
+                    f.width,
+                    f.height,
+                    "Search",
+                    nei,
+                    Kind.NEI);
             }
         }
         for (Field f : textFields(screen.getClass())) {
             try {
                 GuiTextField t = (GuiTextField) f.get(screen);
                 if (t != null && t.isFocused() && t.getVisible()) {
-                    return new TextTarget(t.getText(), t.getCursorPosition(), t.xPosition, t.yPosition, t.width, t.height,
-                        labelFor(screen), t);
+                    return new TextTarget(
+                        t.getText(),
+                        t.getCursorPosition(),
+                        t.xPosition,
+                        t.yPosition,
+                        t.width,
+                        t.height,
+                        labelFor(screen),
+                        t);
                 }
             } catch (IllegalAccessException ignored) {}
         }
@@ -145,7 +169,15 @@ public final class TextTarget {
             if (tile != null && tile.signText[lineIndex] != null) line = tile.signText[lineIndex];
         } catch (IllegalAccessException ignored) {}
         // The sign is drawn in the upper part of the screen.
-        return new TextTarget(line, line.length(), gui.width / 2 - 50, 40, 100, 80, "Sign line " + (lineIndex + 1), gui,
+        return new TextTarget(
+            line,
+            line.length(),
+            gui.width / 2 - 50,
+            40,
+            100,
+            80,
+            "Sign line " + (lineIndex + 1),
+            gui,
             Kind.SIGN);
     }
 
@@ -162,7 +194,8 @@ public final class TextTarget {
             else if (code == 203) f.moveCursorBy(-1);
             else if (code == 205) f.moveCursorBy(1);
             else if (c >= ' ' && c != 127 && c != '\u00a7') f.writeText(String.valueOf(c));
-            return !f.getText().equals(before) || f.getCursorPosition() != cur;
+            return !f.getText()
+                .equals(before) || f.getCursorPosition() != cur;
         }
         if (screen instanceof GuiEditSign && signTile != null) {
             try {

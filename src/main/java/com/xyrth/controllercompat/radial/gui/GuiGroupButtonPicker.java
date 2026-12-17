@@ -34,22 +34,15 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
     private static final float TEX_V = 384f / 512f;
     /** Hotspots in the picture's own pixels (an 880x660 crop of the original drawing): centre x, y, w, h, round. */
     private static final float SRC_X = 72, SRC_Y = 130, SRC_W = 880, SRC_H = 660;
-    private static final Object[][] LAYOUT = {
-        { GamepadButton.LEFT_TRIGGER, 300, 165, 110, 40, false },
+    private static final Object[][] LAYOUT = { { GamepadButton.LEFT_TRIGGER, 300, 165, 110, 40, false },
         { GamepadButton.RIGHT_TRIGGER, 724, 165, 110, 40, false },
         { GamepadButton.LEFT_BUMPER, 290, 222, 140, 34, false },
-        { GamepadButton.RIGHT_BUMPER, 735, 222, 140, 34, false },
-        { GamepadButton.BACK, 449, 380, 48, 48, true },
-        { GamepadButton.START, 573, 380, 48, 48, true },
-        { GamepadButton.DPAD_UP, 401, 470, 44, 44, false },
-        { GamepadButton.DPAD_DOWN, 401, 555, 44, 44, false },
-        { GamepadButton.DPAD_LEFT, 358, 512, 44, 44, false },
-        { GamepadButton.DPAD_RIGHT, 444, 512, 44, 44, false },
-        { GamepadButton.Y, 737, 321, 60, 60, true },
-        { GamepadButton.X, 681, 377, 60, 60, true },
-        { GamepadButton.B, 793, 377, 60, 60, true },
-        { GamepadButton.A, 737, 433, 60, 60, true },
-        { GamepadButton.LEFT_STICK, 292, 380, 100, 100, true },
+        { GamepadButton.RIGHT_BUMPER, 735, 222, 140, 34, false }, { GamepadButton.BACK, 449, 380, 48, 48, true },
+        { GamepadButton.START, 573, 380, 48, 48, true }, { GamepadButton.DPAD_UP, 401, 470, 44, 44, false },
+        { GamepadButton.DPAD_DOWN, 401, 555, 44, 44, false }, { GamepadButton.DPAD_LEFT, 358, 512, 44, 44, false },
+        { GamepadButton.DPAD_RIGHT, 444, 512, 44, 44, false }, { GamepadButton.Y, 737, 321, 60, 60, true },
+        { GamepadButton.X, 681, 377, 60, 60, true }, { GamepadButton.B, 793, 377, 60, 60, true },
+        { GamepadButton.A, 737, 433, 60, 60, true }, { GamepadButton.LEFT_STICK, 292, 380, 100, 100, true },
         { GamepadButton.RIGHT_STICK, 622, 512, 100, 100, true } };
     /** Height of the right-hand column at its tallest (with Keep both / Replace showing). */
     private static final int RIGHT_H = 194;
@@ -98,17 +91,42 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
             float cy = imgY + (((Integer) e[2]) - SRC_Y) / SRC_H * imgH;
             int w = Math.max(8, Math.round((Integer) e[3] / SRC_W * imgW));
             int h = Math.max(8, Math.round((Integer) e[4] / SRC_H * imgH));
-            PadButton p = new PadButton(id(), Math.round(cx - w / 2f), Math.round(cy - h / 2f), w, h, shortLabel(b), (Boolean) e[5], b,
+            PadButton p = new PadButton(
+                id(),
+                Math.round(cx - w / 2f),
+                Math.round(cy - h / 2f),
+                w,
+                h,
+                shortLabel(b),
+                (Boolean) e[5],
+                b,
                 b == selected);
             p.grouped = groupOn(b) != null;
             pads.add(add(p));
         }
 
-        listen = add(new ToggleButton(id(), rx, ry, rw, 20, capturing ? "Press a button now..." : "Press to set Bind", capturing));
+        listen = add(
+            new ToggleButton(
+                id(),
+                rx,
+                ry,
+                rw,
+                20,
+                capturing ? "Press a button now..." : "Press to set Bind",
+                capturing));
         none = add(new GuiButton(id(), rx, ry + 24, rw, 20, "Remove Bind"));
         boolean conflict = conflictText() != null;
-        keepBoth = add(new ToggleButton(id(), rx + 4, ry + 106, rw - 8, 20, "Keep both (tap / hold)", sharing == RadialGroup.Sharing.TAP_AND_HOLD));
-        replace = add(new ToggleButton(id(), rx + 4, ry + 128, rw - 8, 20, "Replace", sharing == RadialGroup.Sharing.REPLACE));
+        keepBoth = add(
+            new ToggleButton(
+                id(),
+                rx + 4,
+                ry + 106,
+                rw - 8,
+                20,
+                "Keep both (tap / hold)",
+                sharing == RadialGroup.Sharing.TAP_AND_HOLD));
+        replace = add(
+            new ToggleButton(id(), rx + 4, ry + 128, rw - 8, 20, "Replace", sharing == RadialGroup.Sharing.REPLACE));
         keepBoth.visible = replace.visible = conflict;
         // Cancel / Assign sit right under the selected-button details (and the sharing choice when it shows).
         int by = ry + (conflict ? 174 : 104);
@@ -116,7 +134,9 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
         assign = add(new GuiButton(id(), rx + rw / 2 + 2, by, rw / 2 - 2, 20, "Assign"));
     }
 
-    /** The D-pad arms are too close together for "D-Left" etc., so they get arrows; the full name shows under Selected. */
+    /**
+     * The D-pad arms are too close together for "D-Left" etc., so they get arrows; the full name shows under Selected.
+     */
     static String shortLabel(GamepadButton b) {
         switch (b) {
             case DPAD_UP:
@@ -148,7 +168,8 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
     private String conflictText() {
         if (selected == null) return null;
         List<String> uses = new ArrayList<>();
-        for (BindingManager.Binding b : BindingManager.INSTANCE.bindingsOn(selected)) uses.add(I18n.format(b.keyBinding.getKeyDescription()));
+        for (BindingManager.Binding b : BindingManager.INSTANCE.bindingsOn(selected))
+            uses.add(I18n.format(b.keyBinding.getKeyDescription()));
         return uses.isEmpty() ? null : String.join(", ", uses);
     }
 
@@ -205,8 +226,9 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
 
         int y = ry + 50;
         label("Selected", rx, y, GREY);
-        String name = selected == null ? "No button" : selected == GamepadButton.BACK ? "Back (View)"
-            : selected == GamepadButton.START ? "Start (Menu)" : selected.label;
+        String name = selected == null ? "No button"
+            : selected == GamepadButton.BACK ? "Back (View)"
+                : selected == GamepadButton.START ? "Start (Menu)" : selected.label;
         label(name, rx, y + 12, YELLOW);
         String conflict = conflictText();
         RadialGroup other = otherGroup();
@@ -219,7 +241,8 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
         }
         if (conflict != null) {
             panel(rx, ry + 102, rw, 50);
-            String tap = sharing == RadialGroup.Sharing.TAP_AND_HOLD ? "Tap = " + conflict + ", hold = menu" : conflict + " loses this button";
+            String tap = sharing == RadialGroup.Sharing.TAP_AND_HOLD ? "Tap = " + conflict + ", hold = menu"
+                : conflict + " loses this button";
             label(fit(tap, rw), rx, ry + 156, GREY);
         }
     }
@@ -266,7 +289,8 @@ public class GuiGroupButtonPicker extends RadialScreen implements PadCapture {
         @Override
         public void drawButton(Minecraft mc, int mouseX, int mouseY) {
             if (!visible) return;
-            boolean hover = mouseX >= xPosition && mouseY >= yPosition && mouseX < xPosition + width
+            boolean hover = mouseX >= xPosition && mouseY >= yPosition
+                && mouseX < xPosition + width
                 && mouseY < yPosition + height;
             float cx = xPosition + width / 2f, cy = yPosition + height / 2f;
             if (on || hover) {

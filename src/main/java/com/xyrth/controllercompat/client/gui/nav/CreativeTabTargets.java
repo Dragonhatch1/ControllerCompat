@@ -28,7 +28,8 @@ final class CreativeTabTargets {
         int page = page();
         for (CreativeTabs tab : CreativeTabs.creativeTabArray) {
             if (tab == null) continue;
-            if (tab.getTabPage() != page && tab != CreativeTabs.tabAllSearch && tab != CreativeTabs.tabInventory) continue;
+            if (tab.getTabPage() != page && tab != CreativeTabs.tabAllSearch && tab != CreativeTabs.tabInventory)
+                continue;
             int column = tab.getTabColumn();
             int x = 28 * column;
             if (column == 5) x = xSize - 28 + 2;
