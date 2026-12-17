@@ -64,7 +64,9 @@ public final class ControllerConfig {
     /** Ticks between repeats while a direction is held. */
     public static int menuRepeatRateTicks = 2;
     /** Free cursor speed, GUI pixels per second at full stick. */
-    public static float freeCursorSpeed = 220f;
+    /** Pointer (R3 free cursor) speed multiplier; 1.0 = {@link #POINTER_BASE_SPEED} GUI px/s at full tilt. */
+    public static float pointerSensitivity = 1.0f;
+    public static final float POINTER_BASE_SPEED = 220f;
     public static boolean debugTargets = false;
     /** On-screen keyboard when a text box is used with the controller. */
     public static boolean onScreenKeyboard = true;
@@ -206,14 +208,18 @@ public final class ControllerConfig {
             1,
             20,
             "Ticks between repeats while a direction is held.");
-        freeCursorSpeed = f(
+        if (c.getCategory(CAT_MENUS).containsKey("freeCursorSpeed")) {
+            c.getCategory(CAT_MENUS).remove("freeCursorSpeed"); // replaced by pointerSensitivity
+        }
+        pointerSensitivity = f(
             c,
-            "freeCursorSpeed",
+            "pointerSensitivity",
             CAT_MENUS,
-            220f,
-            20f,
-            2000f,
-            "Free cursor (R3 in menus) speed, GUI pixels per second at full left-stick deflection.");
+            1.0f,
+            0.1f,
+            5.0f,
+            "How fast the menu mouse pointer (R3, or 'cursor' start mode) moves with the left stick. 1.0 is the "
+                + "default; 2.0 is twice as fast, 0.5 half as fast.");
         onScreenKeyboard = b(
             c,
             "onScreenKeyboard",
