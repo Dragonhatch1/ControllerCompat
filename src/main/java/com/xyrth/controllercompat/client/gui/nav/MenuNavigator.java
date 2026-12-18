@@ -16,7 +16,6 @@ import net.minecraft.inventory.Slot;
 import net.minecraftforge.client.event.GuiScreenEvent;
 
 import com.xyrth.controllercompat.ControllerConfig;
-import com.xyrth.controllercompat.input.GamepadAxis;
 import com.xyrth.controllercompat.input.GamepadButton;
 import com.xyrth.controllercompat.input.GamepadManager;
 import com.xyrth.controllercompat.mixins.accessors.AccessorGuiContainer;
@@ -34,7 +33,7 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  * mouse handling.
  * <p>
  * <b>Free cursor</b> (R3, or automatic on screens where nothing can be highlighted): a visible pointer moved
- * smoothly by the left stick, for screens that draw their own clickable areas.
+ * smoothly by the pointing stick, for screens that draw their own clickable areas.
  * <ul>
  * <li>A: left click (in highlight mode, on a selected list row: open it, like a double click)</li>
  * <li>X: right click (take half a stack)</li>
@@ -43,6 +42,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  * <li>Right stick: scroll (mouse wheel)</li>
  * <li>R3: switch between highlight mode and free cursor</li>
  * </ul>
+ * With {@code menuPointerStick = right}, the pointer moves with the right stick and the left stick scrolls, but
+ * only while the pointer shows (see {@link MenuSticks}).
  * Moving the real mouse hands control back to it until the controller is used again.
  */
 public final class MenuNavigator {
@@ -89,6 +90,21 @@ public final class MenuNavigator {
         if (current != screen) onScreenChanged(current);
 
         if (active && !freeMode && cursor.wasMovedByUser()) deactivate();
+        MenuSticks.pointerShowing = pointerShowing();
+        boolean driving = tickInput(presses);
+        MenuSticks.pointerShowing = pointerShowing();
+        return driving;
+    }
+
+    /**
+     * The mouse pointer is (or, before the controller takes over, will be) the controller's: free cursor mode, or
+     * the menus start in cursor mode. Decides whether {@link MenuSticks} swaps the sticks.
+     */
+    private boolean pointerShowing() {
+        return active ? freeMode : preferFree();
+    }
+
+    private boolean tickInput(int[] presses) {
 
         boolean toggle = presses[GamepadButton.RIGHT_STICK.ordinal()] > 0;
         int[] dir = freeMode ? null : readDirection();
@@ -145,7 +161,7 @@ public final class MenuNavigator {
     /** Called every frame (render tick) so the free cursor moves smoothly. */
     public void onFrame(float dt) {
         if (!active || !freeMode || screen == null || mc.currentScreen != screen) return;
-        pad.stick(GamepadAxis.LEFT_X, GamepadAxis.LEFT_Y, ControllerConfig.leftDeadzone, stick);
+        MenuSticks.point(pad, true, stick);
         float mag = (float) Math.sqrt(stick[0] * stick[0] + stick[1] * stick[1]);
         if (mag == 0f) {
             stickWasIdle = true;
@@ -158,11 +174,7 @@ public final class MenuNavigator {
             freeY = p[1];
             stickWasIdle = false;
         }
-        float speed = ControllerConfig.POINTER_BASE_SPEED * ControllerConfig.pointerSensitivity * mag * dt; // squared
-                                                                                                            // response:
-                                                                                                            // precise
-                                                                                                            // near
-                                                                                                            // centre
+        float speed = ControllerConfig.POINTER_BASE_SPEED * ControllerConfig.pointerSensitivity * mag * dt; // squared response: precise near centre
         freeX = clamp(freeX + stick[0] * speed, 0, screen.width - 1);
         freeY = clamp(freeY + stick[1] * speed, 0, screen.height - 1);
         cursor.warpTo(Math.round(freeX), Math.round(freeY));
@@ -303,7 +315,7 @@ public final class MenuNavigator {
 
     // ---------------------------------------------------------------- input
 
-    /** D-pad or left stick as a single direction, with console-style hold-to-repeat. Null if nothing fires. */
+    /** D-pad or pointing stick (left, or right with the pointer swapped) as a single direction, with console-style hold-to-repeat. Null if nothing fires. */
     private int[] readDirection() {
         int dx = 0, dy = 0;
         if (pad.isDown(GamepadButton.DPAD_LEFT)) dx = -1;
@@ -312,7 +324,7 @@ public final class MenuNavigator {
         else if (pad.isDown(GamepadButton.DPAD_DOWN)) dy = 1;
         else {
             // Through the same centre deadzone as walking, so a drifting stick never moves the highlight.
-            pad.stick(GamepadAxis.LEFT_X, GamepadAxis.LEFT_Y, ControllerConfig.leftDeadzone, stick);
+            MenuSticks.point(pad, pointerShowing(), stick);
             float sx = stick[0], sy = stick[1];
             if (Math.max(Math.abs(sx), Math.abs(sy)) >= ControllerConfig.menuStickThreshold) {
                 if (Math.abs(sx) > Math.abs(sy)) dx = sx > 0 ? 1 : -1;
@@ -336,9 +348,9 @@ public final class MenuNavigator {
         return null;
     }
 
-    /** Right stick Y as wheel notches: faster the further it is pushed. Positive = up. */
+    /** Scroll stick (right, or left while a swapped pointer shows) Y as wheel notches: faster the further it is pushed. Positive = up. */
     private int readScroll() {
-        pad.stick(GamepadAxis.RIGHT_X, GamepadAxis.RIGHT_Y, ControllerConfig.rightDeadzone, stick);
+        MenuSticks.scroll(pad, pointerShowing(), stick);
         float v = stick[1];
         if (Math.abs(v) < ControllerConfig.menuStickThreshold) {
             scrollCountdown = 0;
@@ -568,10 +580,7 @@ public final class MenuNavigator {
         }
         String mode = !active ? "mouse" : freeMode ? (manualFree ? "free cursor" : "free cursor (auto)") : "highlight";
         String info = gui.getClass()
-            .getName() + "  |  "
-            + targets.size()
-            + " targets  |  "
-            + mode;
+            .getName() + "  |  " + targets.size() + " targets  |  " + mode;
         mc.fontRenderer.drawStringWithShadow(info, 2, 2, 0xFFFF55);
     }
 

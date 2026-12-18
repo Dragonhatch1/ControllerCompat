@@ -55,6 +55,8 @@ public final class ControllerConfig {
     // Menus
     public static boolean menuNavigation = true;
     /** Menu control mode to start in: "highlight" (jump between buttons and slots) or "cursor" (a mouse pointer). */
+    public static final String STICK_LEFT = "left", STICK_RIGHT = "right";
+    public static String menuPointerStick = STICK_LEFT;
     public static final String MENU_HIGHLIGHT = "highlight", MENU_CURSOR = "cursor";
     public static String menuStartMode = MENU_HIGHLIGHT;
     /** How far past the deadzone the left stick must go to move the menu highlight (0..1 of the usable range). */
@@ -181,8 +183,17 @@ public final class ControllerConfig {
             CAT_MENUS,
             MENU_HIGHLIGHT,
             "How menus start when used with the controller: 'highlight' jumps between buttons and slots, 'cursor' shows "
-                + "a mouse pointer moved with the left stick. R3 switches between them in any menu.",
+                + "a mouse pointer moved with the pointer stick. R3 switches between them in any menu.",
             new String[] { MENU_HIGHLIGHT, MENU_CURSOR });
+        menuPointerStick = s(
+            c,
+            "menuPointerStick",
+            CAT_MENUS,
+            STICK_LEFT,
+            "Which stick moves the mouse pointer in menus (R3, or 'cursor' start mode). With 'right', while the "
+                + "pointer is showing the left stick scrolls lists and turns pages (NEI item list and recipes) "
+                + "instead. Highlight mode always uses the left stick to move and the right stick to scroll.",
+            new String[] { STICK_LEFT, STICK_RIGHT });
         menuStickThreshold = f(
             c,
             "menuStickThreshold",
@@ -190,8 +201,8 @@ public final class ControllerConfig {
             0.5f,
             0.1f,
             0.95f,
-            "How far the left stick must be pushed (beyond leftDeadzone) to move the menu highlight, and how far "
-                + "the right stick must be pushed (beyond rightDeadzone) to scroll. 0.5 = halfway.");
+            "How far a stick must be pushed (beyond its deadzone) to move the menu highlight or to scroll / turn "
+                + "pages. 0.5 = halfway.");
         menuRepeatDelayTicks = i(
             c,
             "menuRepeatDelayTicks",
@@ -208,10 +219,8 @@ public final class ControllerConfig {
             1,
             20,
             "Ticks between repeats while a direction is held.");
-        if (c.getCategory(CAT_MENUS)
-            .containsKey("freeCursorSpeed")) {
-            c.getCategory(CAT_MENUS)
-                .remove("freeCursorSpeed"); // replaced by pointerSensitivity
+        if (c.getCategory(CAT_MENUS).containsKey("freeCursorSpeed")) {
+            c.getCategory(CAT_MENUS).remove("freeCursorSpeed"); // replaced by pointerSensitivity
         }
         pointerSensitivity = f(
             c,
@@ -245,10 +254,7 @@ public final class ControllerConfig {
             "Forge's pause-menu 'Mod Options' screen is an unfinished placeholder (Test 1 / TEST 2 / DISABLED). "
                 + "If true, it opens the real Mods list instead, where every mod's Config button works in-game.");
 
-        category(
-            c,
-            CAT_RADIAL,
-            "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
+        category(c, CAT_RADIAL, "How radial menus look and open. Slices and groups are edited in the Radial Menus screen.");
         radialSize = f(c, "radialSize", CAT_RADIAL, 90f, 50f, 200f, "Radius of the radial menu, in GUI pixels.");
         radialInnerSize = f(
             c,
@@ -258,14 +264,7 @@ public final class ControllerConfig {
             16f,
             120f,
             "Radius of the centre circle, in GUI pixels.");
-        radialOpacity = f(
-            c,
-            "radialOpacity",
-            CAT_RADIAL,
-            0.7f,
-            0.2f,
-            1f,
-            "How solid the slices are (1 = fully solid).");
+        radialOpacity = f(c, "radialOpacity", CAT_RADIAL, 0.7f, 0.2f, 1f, "How solid the slices are (1 = fully solid).");
         radialDimWorld = f(
             c,
             "radialDimWorld",
@@ -315,7 +314,8 @@ public final class ControllerConfig {
         c.setCategoryLanguageKey(cat, LANG + "cat." + cat);
     }
 
-    private static float f(Configuration c, String name, String cat, float def, float min, float max, String comment) {
+    private static float f(Configuration c, String name, String cat, float def, float min, float max,
+        String comment) {
         return c.getFloat(name, cat, def, min, max, comment, LANG + name);
     }
 
@@ -330,6 +330,10 @@ public final class ControllerConfig {
     }
 
     /** True when menus should start with the mouse pointer instead of the highlight. */
+    public static boolean pointerOnRightStick() {
+        return STICK_RIGHT.equals(menuPointerStick);
+    }
+
     public static boolean menusStartInCursor() {
         return MENU_CURSOR.equals(menuStartMode);
     }
