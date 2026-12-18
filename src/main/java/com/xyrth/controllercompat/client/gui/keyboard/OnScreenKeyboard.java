@@ -10,6 +10,7 @@ import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraftforge.client.event.GuiScreenEvent;
 
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
@@ -25,7 +26,6 @@ import com.xyrth.controllercompat.radial.RadialRenderer;
 
 import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.client.event.GuiScreenEvent;
 
 /**
  * On-screen keyboard for typing with the controller, drawn over whatever screen is open (flat ModularUI2-style look).
@@ -83,8 +83,8 @@ public final class OnScreenKeyboard {
     private static final int DIM = 0xFF9AA3B5, TAG = 0xFF2F3A55, TAG_TEXT = 0xFFC9D3FF, CHIP = 0xFF3A4152;
 
     private static final int KEY_H = 15, GAP = 2, PAD = 5, HEAD_H = 14;
-    private static final String[][] HINTS = { { "A", "Type" }, { "X", "Backspace" }, { "Y", "Space" }, { "LT", "Shift" },
-        { "LB RB", "Cursor" }, { "Start", "Enter" }, { "B", "Close" } };
+    private static final String[][] HINTS = { { "A", "Type" }, { "X", "Backspace" }, { "Y", "Space" },
+        { "LT", "Shift" }, { "LB RB", "Cursor" }, { "Start", "Enter" }, { "B", "Close" } };
 
     /** Created after the tables above (static fields start in order). */
     public static final OnScreenKeyboard INSTANCE = new OnScreenKeyboard();
@@ -308,7 +308,8 @@ public final class OnScreenKeyboard {
             warnedDirect = true;
             ControllerCompat.LOG.info(
                 "{} ignored a typed key from the on-screen keyboard; typing straight into its text box instead",
-                screen.getClass().getName());
+                screen.getClass()
+                    .getName());
         }
     }
 
@@ -319,10 +320,14 @@ public final class OnScreenKeyboard {
             send(screen, '\r', Keyboard.KEY_RETURN); // ends typing in the box (it loses focus)
             return;
         }
-        GuiTextField f = target != null && target.identity instanceof GuiTextField ? (GuiTextField) target.identity : null;
+        GuiTextField f = target != null && target.identity instanceof GuiTextField ? (GuiTextField) target.identity
+            : null;
         String before = f == null ? null : f.getText();
         KeyBindingAccess.sendKey(screen, '\r', Keyboard.KEY_RETURN);
-        if (screen instanceof GuiChat && mc.currentScreen == screen && f != null && f.getText().equals(before)) {
+        if (screen instanceof GuiChat && mc.currentScreen == screen
+            && f != null
+            && f.getText()
+                .equals(before)) {
             String msg = before.trim();
             if (!msg.isEmpty()) ((GuiChat) screen).func_146403_a(msg);
             mc.displayGuiScreen(null);
@@ -453,10 +458,20 @@ public final class OnScreenKeyboard {
 
     /** With "Show Highlight Targets (Debug)" on: why the keyboard is or isn't showing on this screen. */
     private void drawDebug(GuiScreen screen, TextTarget t) {
-        String box = t == null ? "none focused" : t.kind + " \"" + t.label + "\" (" + t.identity.getClass().getSimpleName() + ")";
-        String line = "Keyboard: text box " + box + ", controller last " + (controllerLast ? "yes" : "no")
-            + (dismissed != null ? ", closed with B" : "") + (visible ? ", SHOWING" : "")
-            + ", " + NeiText.status();
+        String box = t == null ? "none focused"
+            : t.kind + " \""
+                + t.label
+                + "\" ("
+                + t.identity.getClass()
+                    .getSimpleName()
+                + ")";
+        String line = "Keyboard: text box " + box
+            + ", controller last "
+            + (controllerLast ? "yes" : "no")
+            + (dismissed != null ? ", closed with B" : "")
+            + (visible ? ", SHOWING" : "")
+            + ", "
+            + NeiText.status();
         Gui.drawRect(0, screen.height - 11, mc.fontRenderer.getStringWidth(line) + 4, screen.height, 0xC0000000);
         mc.fontRenderer.drawString(line, 2, screen.height - 10, 0xFFFF55);
     }

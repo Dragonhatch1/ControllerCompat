@@ -174,7 +174,11 @@ public final class MenuNavigator {
             freeY = p[1];
             stickWasIdle = false;
         }
-        float speed = ControllerConfig.POINTER_BASE_SPEED * ControllerConfig.pointerSensitivity * mag * dt; // squared response: precise near centre
+        float speed = ControllerConfig.POINTER_BASE_SPEED * ControllerConfig.pointerSensitivity * mag * dt; // squared
+                                                                                                            // response:
+                                                                                                            // precise
+                                                                                                            // near
+                                                                                                            // centre
         freeX = clamp(freeX + stick[0] * speed, 0, screen.width - 1);
         freeY = clamp(freeY + stick[1] * speed, 0, screen.height - 1);
         cursor.warpTo(Math.round(freeX), Math.round(freeY));
@@ -315,7 +319,10 @@ public final class MenuNavigator {
 
     // ---------------------------------------------------------------- input
 
-    /** D-pad or pointing stick (left, or right with the pointer swapped) as a single direction, with console-style hold-to-repeat. Null if nothing fires. */
+    /**
+     * D-pad or pointing stick (left, or right with the pointer swapped) as a single direction, with console-style
+     * hold-to-repeat. Null if nothing fires.
+     */
     private int[] readDirection() {
         int dx = 0, dy = 0;
         if (pad.isDown(GamepadButton.DPAD_LEFT)) dx = -1;
@@ -348,7 +355,10 @@ public final class MenuNavigator {
         return null;
     }
 
-    /** Scroll stick (right, or left while a swapped pointer shows) Y as wheel notches: faster the further it is pushed. Positive = up. */
+    /**
+     * Scroll stick (right, or left while a swapped pointer shows) Y as wheel notches: faster the further it is pushed.
+     * Positive = up.
+     */
     private int readScroll() {
         MenuSticks.scroll(pad, pointerShowing(), stick);
         float v = stick[1];
@@ -580,7 +590,10 @@ public final class MenuNavigator {
         }
         String mode = !active ? "mouse" : freeMode ? (manualFree ? "free cursor" : "free cursor (auto)") : "highlight";
         String info = gui.getClass()
-            .getName() + "  |  " + targets.size() + " targets  |  " + mode;
+            .getName() + "  |  "
+            + targets.size()
+            + " targets  |  "
+            + mode;
         mc.fontRenderer.drawStringWithShadow(info, 2, 2, 0xFFFF55);
     }
 
