@@ -38,7 +38,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
  * <li>A: left click (in highlight mode, on a selected list row: open it, like a double click)</li>
  * <li>X: right click (take half a stack)</li>
  * <li>Y: quick move (shift-click) on inventory slots</li>
- * <li>Left/right on a slider (highlight mode): change its value</li>
+ * <li>D-pad left/right on a slider (highlight mode): change its value; the stick moves off it, and A does nothing
+ * there (a click would jump the value to the middle)</li>
  * <li>Right stick: scroll (mouse wheel)</li>
  * <li>R3: switch between highlight mode and free cursor</li>
  * </ul>
@@ -72,6 +73,8 @@ public final class MenuNavigator {
     private final float[] stick = new float[2];
 
     private int heldDx, heldDy;
+    /** The direction last returned by {@link #readDirection} came from the D-pad, not a stick. */
+    private boolean dirFromDpad;
     private int repeatCountdown;
     private int scrollCountdown;
 
@@ -219,7 +222,7 @@ public final class MenuNavigator {
                 // The screen turned a page: highlight what's now at the point it asked for.
                 NavTarget next = nearest(collector.collect(screen, null), beyond[0], beyond[1]);
                 if (next != null) focus = next;
-            } else if (focus.kind == NavTarget.Kind.SLIDER && dir[0] != 0) {
+            } else if (focus.kind == NavTarget.Kind.SLIDER && dir[0] != 0 && dirFromDpad) {
                 nudgeSlider((GuiButton) focus.handle, dir[0]);
             } else {
                 NavTarget next = pick(targets, focus, dir[0], dir[1]);
@@ -230,7 +233,7 @@ public final class MenuNavigator {
             }
         }
 
-        if (a) activate(focus, 0);
+        if (a && focus.kind != NavTarget.Kind.SLIDER) activate(focus, 0);
         if (x) activate(focus, 1);
         if (y) quickMove(focus);
         if (pendingButton < 0) warpToFocus();
@@ -324,11 +327,13 @@ public final class MenuNavigator {
      */
     private int[] readDirection() {
         int dx = 0, dy = 0;
+        dirFromDpad = true;
         if (pad.isDown(GamepadButton.DPAD_LEFT)) dx = -1;
         else if (pad.isDown(GamepadButton.DPAD_RIGHT)) dx = 1;
         else if (pad.isDown(GamepadButton.DPAD_UP)) dy = -1;
         else if (pad.isDown(GamepadButton.DPAD_DOWN)) dy = 1;
         else {
+            dirFromDpad = false;
             // Through the same centre deadzone as walking, so a drifting stick never moves the highlight.
             MenuSticks.point(pad, pointerShowing(), stick);
             float sx = stick[0], sy = stick[1];
