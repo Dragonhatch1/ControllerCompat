@@ -12,11 +12,18 @@
 
 ## 2. Reference Material
 
+Always ask on startup which computer I am working from. Reference Material Location depends on the computer. 1 for Main PC, 2 for Laptop.
 Use the following local references when appropriate:
 
-- Decompiled Minecraft 1.7.10 source: C:\Users\User\Desktop\Claude Resources Minecraft 1.7.10\minecraft-src
-- GTNH ExampleMod: C:\Users\User\Desktop\Claude Resources Minecraft 1.7.10\ExampleMod1.7.10-master
-- Controlling - C:\Users\User\Desktop\Claude Resources Minecraft 1.7.10\Controlling-master
+When on Laptop:
+- Decompiled Minecraft 1.7.10 source: C:\Users\User\Desktop\ClaudeReferences\minecraft-src
+- GTNH ExampleMod: C:\Users\User\Desktop\ClaudeReferences\ExampleMod1.7.10-master
+- Controlling: C:\Users\User\Desktop\ClaudeReferences\Controlling-master
+
+When on Main PC:
+- Decompiled Minecraft 1.7.10 source: C:\Users\drago\Desktop\ClaudeReferences\minecraft-src
+- GTNH ExampleMod: C:\Users\drago\Desktop\ClaudeReferences\ExampleMod1.7.10-master
+- Controlling: C:\Users\drago\Desktop\ClaudeReferences\Controlling-master
 
 Reference guidelines:
 - Consult vanilla Minecraft source when investigating existing Minecraft functionality.
