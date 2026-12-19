@@ -10,6 +10,7 @@
     "MixinGuiControls",
     "MixinGuiKeyBindingList",
     "MixinGuiKeyBindingList_KeyEntry",
+    "MixinGuiOptions",
     "accessors.AccessorGuiContainer",
     "accessors.AccessorGuiOptionSlider",
     "accessors.AccessorGuiScreen",

@@ -3,7 +3,6 @@ package com.xyrth.controllercompat.mixins;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.resources.I18n;
 
 import org.lwjgl.input.Keyboard;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,17 +13,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
-import com.xyrth.controllercompat.radial.gui.GuiRadialHub;
 
 /**
- * Controls screen hooks: the Radial Menus button, keyboard/mouse handling while a controller binding is being set, and
+ * Controls screen hooks: keyboard/mouse handling while a controller binding is being set, and
  * Reset All covering controller bindings too. The actual controller button press is picked up by
  * ControllerInputHandler on the next client tick.
  */
 @Mixin(GuiControls.class)
 public abstract class MixinGuiControls extends GuiScreen {
-
-    private static final int RADIAL_BUTTON_ID = 2001;
 
     /** The "Reset All" button. */
     @Shadow
@@ -52,13 +48,9 @@ public abstract class MixinGuiControls extends GuiScreen {
         ci.cancel();
     }
 
-    @Inject(method = "actionPerformed", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "actionPerformed", at = @At("HEAD"))
     private void controllercompat$actionPerformed(GuiButton button, CallbackInfo ci) {
         if (button.id == 201) ControllerColumn.resetAll(); // Reset All
-        if (button.id == RADIAL_BUTTON_ID) {
-            mc.displayGuiScreen(new GuiRadialHub(this));
-            ci.cancel();
-        }
     }
 
     /** Vanilla only enables Reset All when a key differs; also enable it when a controller binding does. */
@@ -67,18 +59,5 @@ public abstract class MixinGuiControls extends GuiScreen {
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiScreen;drawScreen(IIF)V"))
     private void controllercompat$beforeButtonsDrawn(int mouseX, int mouseY, float partialTicks, CallbackInfo ci) {
         if (!BindingManager.INSTANCE.isAllDefault()) field_146493_s.enabled = true;
-    }
-
-    /** "Radial Menus..." in the empty slot right of the Touchscreen option button. */
-    @Inject(method = "initGui", at = @At("TAIL"))
-    private void controllercompat$addRadialButton(CallbackInfo ci) {
-        buttonList.add(
-            new GuiButton(
-                RADIAL_BUTTON_ID,
-                width / 2 + 5,
-                42,
-                150,
-                20,
-                I18n.format("controllercompat.controls.radial")));
     }
 }

@@ -3,7 +3,6 @@ package com.xyrth.controllercompat.mixins.late.controlling;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
 
 import org.lwjgl.input.Keyboard;
@@ -17,21 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.blamejared.controlling.client.gui.GuiNewControls;
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
-import com.xyrth.controllercompat.radial.gui.GuiRadialHub;
 
 /**
- * Controlling's Controls screen: the same hooks as the vanilla MixinGuiControls (Radial Menus button, Escape / clicks
- * while a controller binding is being set, Reset All covering controller bindings). Controlling overrides every one
- * of those methods without calling vanilla's, so they're hooked here.
- * <p>
- * Layout: the top rows hold Invert Mouse and Sensitivity (y 18) and Touchscreen on the left of y 42, exactly as in
- * vanilla, and Controlling's search box and filter buttons are at the bottom. So the Radial Menus button keeps its
- * vanilla spot, right of Touchscreen.
+ * Controlling's Controls screen: the same hooks as the vanilla MixinGuiControls (Escape / clicks while a controller
+ * binding is being set, Reset All covering controller bindings). Controlling overrides every one of those methods
+ * without calling vanilla's, so they're hooked here. The Radial Menus button lives in Options > Controller Settings.
  */
 @Mixin(GuiNewControls.class)
 public abstract class MixinGuiNewControls extends GuiControls {
 
-    private static final int RADIAL_BUTTON_ID = 2001;
     /** Controlling's Reset All button id. */
     private static final int RESET_ALL_ID = 1002;
 
@@ -48,22 +41,11 @@ public abstract class MixinGuiNewControls extends GuiControls {
     @Inject(method = "initGui", at = @At("TAIL"))
     private void controllercompat$initGui(CallbackInfo ci) {
         ControllerColumn.stopListening();
-        buttonList.add(
-            new GuiButton(
-                RADIAL_BUTTON_ID,
-                width / 2 + 5,
-                42,
-                150,
-                20,
-                I18n.format("controllercompat.controls.radial")));
     }
 
-    @Inject(method = "actionPerformed", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "actionPerformed", at = @At("HEAD"))
     private void controllercompat$actionPerformed(GuiButton button, CallbackInfo ci) {
-        if (button.id == RADIAL_BUTTON_ID) {
-            mc.displayGuiScreen(new GuiRadialHub(this));
-            ci.cancel();
-        } else if (button.id == RESET_ALL_ID && confirmingReset) {
+        if (button.id == RESET_ALL_ID && confirmingReset) {
             // Controlling asks to confirm first; this is the confirming click, which resets the keys.
             ControllerColumn.resetAll();
         }

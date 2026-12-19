@@ -302,6 +302,16 @@ public final class ControllerConfig {
         if (controllerIndex != previousControllerIndex) GamepadManager.INSTANCE.reconnect();
     }
 
+    /**
+     * Writes one value back to the config, e.g. from the Controller Settings screen. Call {@link #sync()} afterwards to
+     * apply (and clamp) it and save the file.
+     */
+    public static void setValue(String cat, String name, String value) {
+        config.getCategory(cat)
+            .get(name)
+            .set(value);
+    }
+
     /** Top-level entries of the in-game config screen: one sub-page per category. */
     @SuppressWarnings("rawtypes")
     public static List<IConfigElement> guiElements() {
