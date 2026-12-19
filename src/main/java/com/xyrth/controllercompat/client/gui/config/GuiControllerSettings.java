@@ -18,14 +18,14 @@ public class GuiControllerSettings extends GuiScreen {
 
     private static final int ID_LEFT_DEADZONE = 0, ID_RIGHT_DEADZONE = 1, ID_MENU_MOVEMENT = 2, ID_SNEAK = 3,
         ID_SENSITIVITY = 4, ID_POINTER_STICK = 5, ID_RADIAL = 6, ID_CAMERA_X_SENSITIVITY = 7,
-        ID_CAMERA_Y_SENSITIVITY = 8, ID_INVERT_Y = 9, ID_DONE = 200;
+        ID_CAMERA_Y_SENSITIVITY = 8, ID_INVERT_Y = 9, ID_ANNOUNCE = 10, ID_DONE = 200;
 
     private final GuiScreen parent;
 
     private ValueSlider leftDeadzone, rightDeadzone, sensitivity, cameraXSensitivity, cameraYSensitivity;
-    private GuiButton menuMovement, sneak, pointerStick, invertY;
+    private GuiButton menuMovement, sneak, pointerStick, invertY, announce;
     private String menuStartMode, pointerStickSide;
-    private boolean toggleSneak, invertLookY;
+    private boolean toggleSneak, invertLookY, announceConnection;
 
     public GuiControllerSettings(GuiScreen parent) {
         this.parent = parent;
@@ -33,6 +33,7 @@ public class GuiControllerSettings extends GuiScreen {
         pointerStickSide = ControllerConfig.menuPointerStick;
         toggleSneak = ControllerConfig.toggleSneak;
         invertLookY = ControllerConfig.invertLookY;
+        announceConnection = ControllerConfig.announceConnection;
     }
 
     @Override
@@ -86,6 +87,8 @@ public class GuiControllerSettings extends GuiScreen {
         // Sub-screen, set one row apart from the settings above it.
         buttonList
             .add(new GuiButton(ID_RADIAL, col(0), row(6), 150, 20, I18n.format("controllercompat.controls.radial")));
+        announce = new GuiButton(ID_ANNOUNCE, col(1), row(6), 150, 20, "");
+        buttonList.add(announce);
         buttonList.add(new GuiButton(ID_DONE, width / 2 - 100, height / 6 + 168, I18n.format("gui.done")));
         updateLabels();
     }
@@ -112,6 +115,9 @@ public class GuiControllerSettings extends GuiScreen {
             case ID_INVERT_Y:
                 invertLookY = !invertLookY;
                 break;
+            case ID_ANNOUNCE:
+                announceConnection = !announceConnection;
+                break;
             case ID_POINTER_STICK:
                 pointerStickSide = ControllerConfig.STICK_RIGHT.equals(pointerStickSide) ? ControllerConfig.STICK_LEFT
                     : ControllerConfig.STICK_RIGHT;
@@ -135,6 +141,7 @@ public class GuiControllerSettings extends GuiScreen {
             ControllerConfig.MENU_CURSOR.equals(menuStartMode) ? "cursor" : "squares");
         sneak.displayString = label("sneak", toggleSneak ? "toggle" : "hold");
         invertY.displayString = label("invertY", invertLookY ? "on" : "off");
+        announce.displayString = label("announce", announceConnection ? "on" : "off");
         pointerStick.displayString = label(
             "pointerStick",
             ControllerConfig.STICK_RIGHT.equals(pointerStickSide) ? "right" : "left");
@@ -160,6 +167,8 @@ public class GuiControllerSettings extends GuiScreen {
         ControllerConfig.setValue(menus, "menuStartMode", menuStartMode);
         ControllerConfig.setValue(menus, "menuPointerStick", pointerStickSide);
         ControllerConfig.setValue(ControllerConfig.CAT_GAMEPLAY, "toggleSneak", Boolean.toString(toggleSneak));
+        ControllerConfig
+            .setValue(ControllerConfig.CAT_GAMEPLAY, "announceConnection", Boolean.toString(announceConnection));
         ControllerConfig.sync();
     }
 

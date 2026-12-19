@@ -31,6 +31,10 @@ public final class GamepadManager {
 
     private ConnectionListener listener;
 
+    // TEMPORARY: timing for the unplug / replug freeze.
+    private static final long SLOW_NANOS = 100_000_000L;
+    private long lastPollEnd;
+
     public interface ConnectionListener {
 
         void onConnectionChanged(boolean connected, String name);
@@ -50,11 +54,6 @@ public final class GamepadManager {
         }
     }
 
-    /** Drops the open controller so the next poll picks again (e.g. after controllerIndex changed). */
-    public void reconnect() {
-        if (backend != null) backend.close();
-    }
-
     public void setListener(ConnectionListener listener) {
         this.listener = listener;
     }
@@ -62,7 +61,17 @@ public final class GamepadManager {
     /** Main thread only. */
     public void poll() {
         if (backend == null) return;
-        boolean now = backend.refresh(ControllerConfig.controllerIndex);
+        long start = System.nanoTime();
+        boolean now = backend.refresh(ControllerConfig.CONTROLLER_INDEX);
+        long end = System.nanoTime();
+        if (lastPollEnd != 0L && start - lastPollEnd > SLOW_NANOS) {
+            ControllerCompat.LOG
+                .info("[freeze] {} ms stall outside controller polling", (start - lastPollEnd) / 1000000L);
+        }
+        if (end - start > SLOW_NANOS) {
+            ControllerCompat.LOG.info("[freeze] controller refresh took {} ms", (end - start) / 1000000L);
+        }
+        lastPollEnd = end;
         if (now) {
             Arrays.fill(raw, false);
             backend.read(raw, axes);
@@ -89,7 +98,7 @@ public final class GamepadManager {
 
     private boolean triggerDown(GamepadButton b, GamepadAxis a) {
         float v = axes[a.ordinal()];
-        float t = ControllerConfig.triggerThreshold;
+        float t = ControllerConfig.TRIGGER_THRESHOLD;
         return down[b.ordinal()] ? v >= t - TRIGGER_HYSTERESIS : v >= t;
     }
 

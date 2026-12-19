@@ -169,7 +169,7 @@ public final class OnScreenKeyboard {
      * @return true if the keyboard is open and used this tick's controller input (menus get none of it)
      */
     public boolean tick(GuiScreen screen, int[] presses) {
-        target = ControllerConfig.onScreenKeyboard ? TextTarget.find(screen) : null;
+        target = TextTarget.find(screen);
         if (target == null) {
             visible = false;
             dismissed = null;
@@ -423,7 +423,7 @@ public final class OnScreenKeyboard {
         else if (pad.isDown(GamepadButton.DPAD_DOWN)) dy = 1;
         else {
             pad.stick(GamepadAxis.LEFT_X, GamepadAxis.LEFT_Y, ControllerConfig.leftDeadzone, stick);
-            if (Math.max(Math.abs(stick[0]), Math.abs(stick[1])) >= ControllerConfig.menuStickThreshold) {
+            if (Math.max(Math.abs(stick[0]), Math.abs(stick[1])) >= ControllerConfig.MENU_STICK_THRESHOLD) {
                 if (Math.abs(stick[0]) > Math.abs(stick[1])) dx = stick[0] > 0 ? 1 : -1;
                 else dy = stick[1] > 0 ? 1 : -1;
             }
@@ -435,11 +435,11 @@ public final class OnScreenKeyboard {
         if (dx != heldDx || dy != heldDy) {
             heldDx = dx;
             heldDy = dy;
-            repeatCountdown = ControllerConfig.menuRepeatDelayTicks;
+            repeatCountdown = ControllerConfig.MENU_REPEAT_DELAY_TICKS;
             return new int[] { dx, dy };
         }
         if (--repeatCountdown <= 0) {
-            repeatCountdown = ControllerConfig.menuRepeatRateTicks;
+            repeatCountdown = ControllerConfig.MENU_REPEAT_RATE_TICKS;
             return new int[] { dx, dy };
         }
         return null;

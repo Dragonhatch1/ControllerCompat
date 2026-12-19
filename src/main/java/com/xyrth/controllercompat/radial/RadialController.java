@@ -186,9 +186,7 @@ public final class RadialController {
         if (mc.currentScreen != null) return;
         ScaledResolution res = event.resolution;
         int w = res.getScaledWidth(), h = res.getScaledHeight();
-        if (ControllerConfig.radialDimWorld > 0) {
-            Gui.drawRect(0, 0, w, h, ((int) (ControllerConfig.radialDimWorld * 255) << 24));
-        }
+        Gui.drawRect(0, 0, w, h, ((int) (ControllerConfig.RADIAL_DIM_WORLD * 255) << 24));
         List<RadialRenderer.Wedge> wedges = wedges(open);
         int hov = hovered;
         RadialSlice sel = hov >= 0 && hov < open.slices.size() ? RadialStore.INSTANCE.slice(open.slices.get(hov))

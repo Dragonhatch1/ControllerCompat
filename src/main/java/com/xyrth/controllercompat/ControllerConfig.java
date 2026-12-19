@@ -7,8 +7,6 @@ import java.util.List;
 import net.minecraftforge.common.config.ConfigElement;
 import net.minecraftforge.common.config.Configuration;
 
-import com.xyrth.controllercompat.input.GamepadManager;
-
 import cpw.mods.fml.client.config.IConfigElement;
 import cpw.mods.fml.client.event.ConfigChangedEvent;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
@@ -38,51 +36,49 @@ public final class ControllerConfig {
     // Sticks
     public static float leftDeadzone = 0.15f;
     public static float rightDeadzone = 0.12f;
-    public static float triggerThreshold = 0.40f;
-    /** Degrees per second at full right-stick deflection. */
-    public static float lookSpeedYaw = 260f;
-    public static float lookSpeedPitch = 180f;
+    /** How far LT/RT must be pulled to count as a button press. */
+    public static final float TRIGGER_THRESHOLD = 0.40f;
+    /** Degrees per second at full right-stick deflection, before the camera sensitivity sliders. */
+    public static final float LOOK_SPEED_YAW = 260f;
+    public static final float LOOK_SPEED_PITCH = 180f;
     /** Response curve exponent for the look stick. 1 = linear, higher = finer aim near the centre. */
-    public static float lookCurve = 2.0f;
+    public static final float LOOK_CURVE = 2.0f;
     public static boolean invertLookY = false;
-    /** Multiplier on {@link #lookSpeedYaw}; the "Camera X Sensitivity" slider in Controller Settings. */
+    /** Multiplier on {@link #LOOK_SPEED_YAW}; the "Camera X Sensitivity" slider in Controller Settings. */
     public static float cameraXSensitivity = 1.0f;
-    /** Multiplier on {@link #lookSpeedPitch}; the "Camera Y Sensitivity" slider in Controller Settings. */
+    /** Multiplier on {@link #LOOK_SPEED_PITCH}; the "Camera Y Sensitivity" slider in Controller Settings. */
     public static float cameraYSensitivity = 1.0f;
 
     // Gameplay
     public static boolean toggleSneak = true;
     public static boolean announceConnection = true;
     /** Which connected controller to use, 0 = first. */
-    public static int controllerIndex = 0;
+    public static final int CONTROLLER_INDEX = 0;
 
     // Menus
-    public static boolean menuNavigation = true;
     /** Menu control mode to start in: "highlight" (jump between buttons and slots) or "cursor" (a mouse pointer). */
     public static final String STICK_LEFT = "left", STICK_RIGHT = "right";
     public static String menuPointerStick = STICK_LEFT;
     public static final String MENU_HIGHLIGHT = "highlight", MENU_CURSOR = "cursor";
     public static String menuStartMode = MENU_HIGHLIGHT;
     /** How far past the deadzone the left stick must go to move the menu highlight (0..1 of the usable range). */
-    public static float menuStickThreshold = 0.5f;
+    public static final float MENU_STICK_THRESHOLD = 0.5f;
     /** Ticks (1/20 s) a direction must be held before it starts repeating. */
-    public static int menuRepeatDelayTicks = 6;
+    public static final int MENU_REPEAT_DELAY_TICKS = 6;
     /** Ticks between repeats while a direction is held. */
-    public static int menuRepeatRateTicks = 2;
+    public static final int MENU_REPEAT_RATE_TICKS = 2;
     /** Free cursor speed, GUI pixels per second at full stick. */
     /** Pointer (R3 free cursor) speed multiplier; 1.0 = {@link #POINTER_BASE_SPEED} GUI px/s at full tilt. */
     public static float pointerSensitivity = 1.0f;
     public static final float POINTER_BASE_SPEED = 220f;
     public static boolean debugTargets = false;
-    /** On-screen keyboard when a text box is used with the controller. */
-    public static boolean onScreenKeyboard = true;
     public static boolean fixModOptionsScreen = true;
 
     // Radial menus (their slices and groups live in controllercompat-radial.json)
     public static float radialSize = 90f;
     public static float radialInnerSize = 30f;
     public static float radialOpacity = 0.7f;
-    public static float radialDimWorld = 0.25f;
+    public static final float RADIAL_DIM_WORLD = 0.25f;
     public static boolean radialShowNames = true;
     public static int radialHoldTicks = 5;
 
@@ -96,9 +92,8 @@ public final class ControllerConfig {
     /** Reads every value from the config (file or in-game screen) and saves if anything was added or changed. */
     public static void sync() {
         Configuration c = config;
-        int previousControllerIndex = controllerIndex;
 
-        category(c, CAT_STICKS, "Analog stick and trigger tuning.");
+        category(c, CAT_STICKS, "Analog stick tuning.");
         leftDeadzone = f(
             c,
             "leftDeadzone",
@@ -118,46 +113,8 @@ public final class ControllerConfig {
             0.9f,
             "Right stick centre deadzone, as a fraction of full tilt. Tilt inside it is ignored for looking "
                 + "around and for scrolling in menus. Raise it if the camera creeps on its own.");
-        triggerThreshold = f(
-            c,
-            "triggerThreshold",
-            CAT_STICKS,
-            0.40f,
-            0.05f,
-            0.95f,
-            "How far LT/RT must be pulled to count as a button press.");
-        lookSpeedYaw = f(
-            c,
-            "lookSpeedYaw",
-            CAT_STICKS,
-            260f,
-            10f,
-            1440f,
-            "Horizontal look speed, degrees/second at full deflection.");
-        lookSpeedPitch = f(
-            c,
-            "lookSpeedPitch",
-            CAT_STICKS,
-            180f,
-            10f,
-            1440f,
-            "Vertical look speed, degrees/second at full deflection.");
-        lookCurve = f(
-            c,
-            "lookCurve",
-            CAT_STICKS,
-            2.0f,
-            1f,
-            4f,
-            "Look response curve. 1 = linear, 2 = squared (finer control near centre).");
         invertLookY = b(c, "invertLookY", CAT_STICKS, false, "Invert vertical look.");
-        for (String old : new String[] { "lookSensitivity", "moveSensitivity" }) { // replaced by cameraX/Y
-            if (c.getCategory(CAT_STICKS)
-                .containsKey(old)) {
-                c.getCategory(CAT_STICKS)
-                    .remove(old);
-            }
-        }
+        remove(c, CAT_STICKS, "lookSensitivity", "moveSensitivity"); // replaced by cameraX/Y
         cameraXSensitivity = f(
             c,
             "cameraXSensitivity",
@@ -165,8 +122,8 @@ public final class ControllerConfig {
             1.0f,
             0.1f,
             5.0f,
-            "Horizontal (left/right) camera sensitivity, multiplying lookSpeedYaw. 1.0 is the default; 2.0 turns "
-                + "twice as fast, 0.5 half as fast.");
+            "Horizontal (left/right) camera sensitivity. 1.0 is the default; 2.0 turns twice as fast, 0.5 half as "
+                + "fast.");
         cameraYSensitivity = f(
             c,
             "cameraYSensitivity",
@@ -174,8 +131,8 @@ public final class ControllerConfig {
             1.0f,
             0.1f,
             5.0f,
-            "Vertical (up/down) camera sensitivity, multiplying lookSpeedPitch. 1.0 is the default; 2.0 turns "
-                + "twice as fast, 0.5 half as fast.");
+            "Vertical (up/down) camera sensitivity. 1.0 is the default; 2.0 turns twice as fast, 0.5 half as "
+                + "fast.");
 
         category(c, CAT_GAMEPLAY, "Controller behaviour.");
         toggleSneak = b(
@@ -190,22 +147,8 @@ public final class ControllerConfig {
             CAT_GAMEPLAY,
             true,
             "Show a chat message when a controller connects or disconnects.");
-        controllerIndex = i(
-            c,
-            "controllerIndex",
-            CAT_GAMEPLAY,
-            0,
-            0,
-            15,
-            "Which connected controller to use when several are plugged in. 0 = first.");
 
         category(c, CAT_MENUS, "Console-style menu navigation.");
-        menuNavigation = b(
-            c,
-            "menuNavigation",
-            CAT_MENUS,
-            true,
-            "Move a highlight between buttons and slots with the D-pad / left stick (A clicks, B goes back).");
         menuStartMode = s(
             c,
             "menuStartMode",
@@ -223,36 +166,7 @@ public final class ControllerConfig {
                 + "pointer is showing the left stick scrolls lists and turns pages (NEI item list and recipes) "
                 + "instead. Highlight mode always uses the left stick to move and the right stick to scroll.",
             new String[] { STICK_LEFT, STICK_RIGHT });
-        menuStickThreshold = f(
-            c,
-            "menuStickThreshold",
-            CAT_MENUS,
-            0.5f,
-            0.1f,
-            0.95f,
-            "How far a stick must be pushed (beyond its deadzone) to move the menu highlight or to scroll / turn "
-                + "pages. 0.5 = halfway.");
-        menuRepeatDelayTicks = i(
-            c,
-            "menuRepeatDelayTicks",
-            CAT_MENUS,
-            6,
-            1,
-            40,
-            "How long a direction must be held before it repeats, in ticks (20 ticks = 1 second).");
-        menuRepeatRateTicks = i(
-            c,
-            "menuRepeatRateTicks",
-            CAT_MENUS,
-            2,
-            1,
-            20,
-            "Ticks between repeats while a direction is held.");
-        if (c.getCategory(CAT_MENUS)
-            .containsKey("freeCursorSpeed")) {
-            c.getCategory(CAT_MENUS)
-                .remove("freeCursorSpeed"); // replaced by pointerSensitivity
-        }
+        remove(c, CAT_MENUS, "freeCursorSpeed"); // replaced by pointerSensitivity
         pointerSensitivity = f(
             c,
             "pointerSensitivity",
@@ -262,13 +176,6 @@ public final class ControllerConfig {
             5.0f,
             "How fast the menu mouse pointer (R3, or 'cursor' start mode) moves with the left stick. 1.0 is the "
                 + "default; 2.0 is twice as fast, 0.5 half as fast.");
-        onScreenKeyboard = b(
-            c,
-            "onScreenKeyboard",
-            CAT_MENUS,
-            true,
-            "Show an on-screen keyboard when a text box (chat, signs, search boxes...) is used with the controller. "
-                + "It never shows for the real keyboard and mouse.");
         debugTargets = b(
             c,
             "debugTargets",
@@ -306,14 +213,6 @@ public final class ControllerConfig {
             0.2f,
             1f,
             "How solid the slices are (1 = fully solid).");
-        radialDimWorld = f(
-            c,
-            "radialDimWorld",
-            CAT_RADIAL,
-            0.25f,
-            0f,
-            0.8f,
-            "How much the world darkens behind an open radial menu (0 = not at all).");
         radialShowNames = b(c, "radialShowNames", CAT_RADIAL, true, "Show slice names under their icons.");
         radialHoldTicks = i(
             c,
@@ -325,10 +224,20 @@ public final class ControllerConfig {
             "When a group shares a button with other actions: how long to hold before the menu opens instead "
                 + "(ticks, 20 = 1 second). A shorter press is a tap and does the button's normal actions.");
 
-        if (c.hasChanged()) c.save();
+        // Settings that are now hardcoded: drop them from old files so they leave the config screen too.
+        remove(c, CAT_STICKS, "triggerThreshold", "lookSpeedYaw", "lookSpeedPitch", "lookCurve");
+        remove(c, CAT_GAMEPLAY, "controllerIndex");
+        remove(
+            c,
+            CAT_MENUS,
+            "menuNavigation",
+            "menuStickThreshold",
+            "onScreenKeyboard",
+            "menuRepeatDelayTicks",
+            "menuRepeatRateTicks");
+        remove(c, CAT_RADIAL, "radialDimWorld");
 
-        // The open controller is kept until it disconnects; switching index means re-picking now.
-        if (controllerIndex != previousControllerIndex) GamepadManager.INSTANCE.reconnect();
+        if (c.hasChanged()) c.save();
     }
 
     /**
@@ -363,6 +272,16 @@ public final class ControllerConfig {
     private static void category(Configuration c, String cat, String comment) {
         c.setCategoryComment(cat, comment);
         c.setCategoryLanguageKey(cat, LANG + "cat." + cat);
+    }
+
+    private static void remove(Configuration c, String cat, String... names) {
+        for (String name : names) {
+            if (c.getCategory(cat)
+                .containsKey(name)) {
+                c.getCategory(cat)
+                    .remove(name);
+            }
+        }
     }
 
     private static float f(Configuration c, String name, String cat, float def, float min, float max, String comment) {

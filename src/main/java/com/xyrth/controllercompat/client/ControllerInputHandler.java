@@ -166,11 +166,14 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         pad.stick(GamepadAxis.RIGHT_X, GamepadAxis.RIGHT_Y, ControllerConfig.rightDeadzone, stick);
         float mag = (float) Math.sqrt(stick[0] * stick[0] + stick[1] * stick[1]);
         if (mag == 0f) return;
-        float scale = (float) Math.pow(mag, ControllerConfig.lookCurve) / mag;
+        float scale = (float) Math.pow(mag, ControllerConfig.LOOK_CURVE) / mag;
 
-        float yawDeg = stick[0] * scale * ControllerConfig.lookSpeedYaw * ControllerConfig.cameraXSensitivity * dt;
+        float yawDeg = stick[0] * scale * ControllerConfig.LOOK_SPEED_YAW * ControllerConfig.cameraXSensitivity * dt;
         // Stick down = look down.
-        float pitchDeg = stick[1] * scale * ControllerConfig.lookSpeedPitch * ControllerConfig.cameraYSensitivity * dt;
+        float pitchDeg = stick[1] * scale
+            * ControllerConfig.LOOK_SPEED_PITCH
+            * ControllerConfig.cameraYSensitivity
+            * dt;
         if (ControllerConfig.invertLookY) pitchDeg = -pitchDeg;
         // Entity.setAngles multiplies by 0.15 and subtracts pitch (it was written for mouse deltas).
         mc.thePlayer.setAngles(yawDeg / 0.15f, -pitchDeg / 0.15f);
@@ -342,7 +345,7 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         if (screen instanceof GuiContainer) {
             GamepadButton inv = BindingManager.INSTANCE.get("key.inventory");
             boolean navButton = inv == GamepadButton.A || inv == GamepadButton.X || inv == GamepadButton.Y;
-            if (inv != null && presses[inv.ordinal()] > 0 && !(ControllerConfig.menuNavigation && navButton)) {
+            if (inv != null && presses[inv.ordinal()] > 0 && !navButton) {
                 KeyBindingAccess.sendKey(screen, '\0', Keyboard.KEY_ESCAPE);
             }
         }

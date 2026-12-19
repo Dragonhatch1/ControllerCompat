@@ -237,7 +237,8 @@ public final class NeiSupport {
     private static int stickPage() {
         MenuSticks.scroll(GamepadManager.INSTANCE, STICK);
         float sx = STICK[0], sy = STICK[1];
-        int dir = Math.abs(sx) >= ControllerConfig.menuStickThreshold && Math.abs(sx) > Math.abs(sy) ? (sx > 0 ? 1 : -1)
+        int dir = Math.abs(sx) >= ControllerConfig.MENU_STICK_THRESHOLD && Math.abs(sx) > Math.abs(sy)
+            ? (sx > 0 ? 1 : -1)
             : 0;
         if (dir == 0) {
             heldX = 0;
@@ -245,11 +246,11 @@ public final class NeiSupport {
         }
         if (dir != heldX) {
             heldX = dir;
-            repeat = ControllerConfig.menuRepeatDelayTicks * 2;
+            repeat = ControllerConfig.MENU_REPEAT_DELAY_TICKS * 2;
             return dir;
         }
         if (--repeat <= 0) {
-            repeat = ControllerConfig.menuRepeatRateTicks * 4;
+            repeat = ControllerConfig.MENU_REPEAT_RATE_TICKS * 4;
             return dir;
         }
         return 0;

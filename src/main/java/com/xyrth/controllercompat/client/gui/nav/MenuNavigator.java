@@ -86,7 +86,6 @@ public final class MenuNavigator {
      * @return true if the controller is driving the menu
      */
     public boolean tick(GuiScreen current, int[] presses) {
-        if (!ControllerConfig.menuNavigation) return false;
         if (current != screen) onScreenChanged(current);
 
         if (active && !freeMode && cursor.wasMovedByUser()) deactivate();
@@ -333,7 +332,7 @@ public final class MenuNavigator {
             // Through the same centre deadzone as walking, so a drifting stick never moves the highlight.
             MenuSticks.point(pad, pointerShowing(), stick);
             float sx = stick[0], sy = stick[1];
-            if (Math.max(Math.abs(sx), Math.abs(sy)) >= ControllerConfig.menuStickThreshold) {
+            if (Math.max(Math.abs(sx), Math.abs(sy)) >= ControllerConfig.MENU_STICK_THRESHOLD) {
                 if (Math.abs(sx) > Math.abs(sy)) dx = sx > 0 ? 1 : -1;
                 else dy = sy > 0 ? 1 : -1;
             }
@@ -345,11 +344,11 @@ public final class MenuNavigator {
         if (dx != heldDx || dy != heldDy) {
             heldDx = dx;
             heldDy = dy;
-            repeatCountdown = ControllerConfig.menuRepeatDelayTicks;
+            repeatCountdown = ControllerConfig.MENU_REPEAT_DELAY_TICKS;
             return new int[] { dx, dy };
         }
         if (--repeatCountdown <= 0) {
-            repeatCountdown = ControllerConfig.menuRepeatRateTicks;
+            repeatCountdown = ControllerConfig.MENU_REPEAT_RATE_TICKS;
             return new int[] { dx, dy };
         }
         return null;
@@ -362,7 +361,7 @@ public final class MenuNavigator {
     private int readScroll() {
         MenuSticks.scroll(pad, pointerShowing(), stick);
         float v = stick[1];
-        if (Math.abs(v) < ControllerConfig.menuStickThreshold) {
+        if (Math.abs(v) < ControllerConfig.MENU_STICK_THRESHOLD) {
             scrollCountdown = 0;
             return 0;
         }
