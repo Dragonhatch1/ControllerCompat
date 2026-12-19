@@ -203,9 +203,17 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
                 continue;
             }
             if (kb == gs.keyBindSneak && ControllerConfig.toggleSneak) {
-                if (n % 2 == 1) sneakToggled = !sneakToggled;
-                toggledSneak = kb;
-                continue;
+                if (!player.capabilities.isFlying) {
+                    padHeld.remove(kb); // may still be held from flying down
+                    if (n % 2 == 1) sneakToggled = !sneakToggled;
+                    toggledSneak = kb;
+                    continue;
+                }
+                // Flying: Sneak means "descend", so it is held like any other button and the toggle is dropped.
+                if (sneakToggled) {
+                    sneakToggled = false;
+                    KeyBindingAccess.setPressed(kb, physicallyHeld(kb));
+                }
             }
 
             if (n > 0) {

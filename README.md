@@ -1,46 +1,116 @@
 # ControllerCompat
 
-Gamepad support for Minecraft 1.7.10 (GTNH-style packs), by Xyrth.
+**Author:** Xyrth
 
-**Requires:** Java 17+ with [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify) (3.x uses SDL3, 2.x uses GLFW; both are supported),
-[ModularUI2](https://github.com/GTNewHorizons/ModularUI2), and UniMixins (added automatically by the buildscript).
-On Java 8 the mod loads but stays inactive and says so in chat.
+Made using Claude Code
 
-## Build and run
-```
-./gradlew build          # jar in build/libs
-./gradlew runClient17    # or runClient21: dev client on lwjgl3ify
-```
+## Description
 
-## Remapping
-**Options > Controls** has a **Controller** column next to every keybind, including other mods' keybinds.
-- Click a Controller button, then press a button on the controller to bind it.
-- Press **Escape** while it is waiting to unbind it. Any other key or a mouse click cancels.
-- **Reset** resets both the key and the controller button for that row. **Reset All** resets everything.
+ControllerCompat adds gamepad support to Minecraft 1.7.10, with console-style menus, radial menus and an on-screen
+keyboard. It is built with GTNH-style modpacks in mind, and it can bind controller buttons to other mods' keybinds.
+The mod is client-side only: servers don't need it.
+
+## Features
+
+### Playing
+- Analog movement and camera on the two sticks.
+- Adjustable deadzones, camera sensitivity (X and Y) and inverted camera Y.
+- Controller hotplug, with an optional chat message on connect and disconnect.
+
+### Binding buttons
+- **Options > Controls** has a **Controller** column next to every keybind, including other mods' keybinds.
+- Click a Controller button, then press a button on the controller. **Escape** unbinds it; any other key or a mouse
+  click cancels.
+- **Reset** restores both the key and the controller button for a row. **Reset All** restores everything.
 - A red button means another keybind shares that controller button.
+- Works with the [Controlling](https://github.com/GTNewHorizons/Controlling) mod's Controls screen.
 
-Pause Menu, Hotbar Previous and Hotbar Next are listed under the **ControllerCompat** category and can be bound
-on the keyboard too.
+### Menus
+- **Squares** movement jumps a highlight between buttons, slots, list rows and tabs.
+- **Cursor** movement gives you a mouse pointer, moved with the left or right stick.
+- On sliders, the D-pad changes the value and the stick moves to another option.
+- **On-screen keyboard:** press A on a text box, or open chat from the controller.
 
-Bindings are stored in `config/controllercompat.cfg` (`bindings` list), along with deadzones, look speed,
-response curve, invert Y and toggle sneak.
+| Button | In menus | Button | In the on-screen keyboard |
+|---|---|---|---|
+| D-pad / left stick | Move | D-pad / left stick | Move |
+| A | Click | A | Type the highlighted key |
+| B | Back | B | Close the keyboard |
+| X | Right click (take half a stack) | X | Backspace |
+| Y | Shift-click (quick move) | Y | Space |
+| R3 | Switch between Squares and Cursor | LT | Shift |
+| Right stick | Scroll | LB / RB | Move the text cursor |
+| | | Start | Enter |
 
-## Default layout (Legacy Console style)
+With the Cursor Stick set to Right, the left stick scrolls while the pointer is showing.
+
+### Radial menus
+- Put a menu of up to 10 actions on a controller button.
+- A slice can press any keybind (once or held), send a chat message or command, select a hotbar slot, or run a
+  built-in action such as screenshot, fullscreen, hide HUD or drop stack.
+- Choose icons and colours for each slice.
+- Open a menu by holding the button and releasing, or by pressing it and confirming with A.
+- A button can keep its normal action on a tap and open the menu on a hold.
+- A starter **Quick** menu is on D-pad left.
+- Edit them from **Options > Controller Settings... > Radial Menus...**
+
+### NotEnoughItems support (optional)
+- Highlight and use NEI's item list, bookmarks, buttons and search box.
+- **LB** shows the recipe and **RB** shows the usage of the highlighted item.
+- In recipe screens, **LT / RT** switch tabs and the right stick turns pages.
+
+### Settings
+- **Options > Controller Settings...** for everyday settings.
+- **Mods > ControllerCompat > Config** for the rest, such as radial menu size and opacity.
+- Forge's placeholder **Mod Options** screen in the pause menu is replaced with the Mods list.
+
+### Default layout
 | Button | Action | Button | Action |
 |---|---|---|---|
-| Left stick | Move (analog) | Right stick | Look |
-| A | Jump | B | Drop item / Back in menus |
-| X | Pick block | Y | Inventory (also closes it) |
+| Left stick | Move | Right stick | Look |
+| A | Jump | B | Drop item |
+| X | Pick block | Y | Inventory |
 | LT | Use / place | RT | Attack / break |
-| LB | Hotbar previous* | RB | Hotbar next |
-| L3 | Sprint | R3 | Sneak (toggle) |
-| Start | Pause / close menu | Back | Player list (hold) |
+| LB | Hotbar previous | RB | Hotbar next |
+| L3 | Sprint | R3 | Sneak |
+| Start | Pause menu | Back | Player list |
 | D-pad up | Third person | D-pad down | Chat |
+| D-pad left | Quick radial menu | D-pad right | Unbound |
 
-\* LB moves to the radial menu once that is added.
+## Requirements
 
-## Code layout (`com.xyrth.controllercompat`)
-- `input/`: controller backends (SDL3, GLFW) reached through MethodHandles, so nothing LWJGL3 is on the compile classpath. `GamepadManager` handles hotplug and press edges.
-- `binding/`: keybind-id-to-button map, ControllerCompat's own action keybinds, reflective KeyBinding access.
-- `client/`: tick and render handlers, analog `MovementInput`. `client/gui/ControllerColumn`: state and layout of the Controls column.
-- `mixins/`: Controls screen integration (`GuiControls`, `GuiKeyBindingList`, `GuiKeyBindingList$KeyEntry`).
+| Requirement | Version |
+|---|---|
+| Minecraft | 1.7.10 |
+| Minecraft Forge | 10.13.4.1614 |
+| Java | 17 or newer |
+| [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify) | 2.x or 3.x |
+| [ModularUI2](https://github.com/GTNewHorizons/ModularUI2) | 2.4.3 |
+| [GTNHLib](https://github.com/GTNewHorizons/GTNHLib) (needed by ModularUI2) | 0.11.49 |
+| [UniMixins](https://github.com/LegacyModdingMC/UniMixins) | 0.3.1 |
+
+On Java 8 the mod loads but stays inactive and says so in chat.
+
+## Installation
+
+1. Install Minecraft Forge 10.13.4.1614 for Minecraft 1.7.10.
+2. Set up lwjgl3ify and Java 17 or newer by following the
+   [lwjgl3ify instructions](https://github.com/GTNewHorizons/lwjgl3ify). It needs more than copying a jar into `mods`.
+3. Put ModularUI2, GTNHLib and UniMixins in your `mods` folder.
+4. Put the ControllerCompat jar in your `mods` folder.
+5. Connect a controller and start the game.
+
+Modpacks that already run on Java 17 or newer may include some of these mods. Don't add a second copy.
+
+### Building the jar
+
+```
+./gradlew build
+```
+
+The jar is written to `build/libs`. Use the one whose name doesn't end in `-dev` or `-sources`.
+To start a development client, run `./gradlew runClient17` or `./gradlew runClient21`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
