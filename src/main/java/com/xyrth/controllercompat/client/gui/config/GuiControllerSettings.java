@@ -17,20 +17,22 @@ import cpw.mods.fml.client.config.GuiSlider;
 public class GuiControllerSettings extends GuiScreen {
 
     private static final int ID_LEFT_DEADZONE = 0, ID_RIGHT_DEADZONE = 1, ID_MENU_MOVEMENT = 2, ID_SNEAK = 3,
-        ID_SENSITIVITY = 4, ID_POINTER_STICK = 5, ID_RADIAL = 6, ID_DONE = 200;
+        ID_SENSITIVITY = 4, ID_POINTER_STICK = 5, ID_RADIAL = 6, ID_CAMERA_X_SENSITIVITY = 7,
+        ID_CAMERA_Y_SENSITIVITY = 8, ID_INVERT_Y = 9, ID_DONE = 200;
 
     private final GuiScreen parent;
 
-    private ValueSlider leftDeadzone, rightDeadzone, sensitivity;
-    private GuiButton menuMovement, sneak, pointerStick;
+    private ValueSlider leftDeadzone, rightDeadzone, sensitivity, cameraXSensitivity, cameraYSensitivity;
+    private GuiButton menuMovement, sneak, pointerStick, invertY;
     private String menuStartMode, pointerStickSide;
-    private boolean toggleSneak;
+    private boolean toggleSneak, invertLookY;
 
     public GuiControllerSettings(GuiScreen parent) {
         this.parent = parent;
         menuStartMode = ControllerConfig.menuStartMode;
         pointerStickSide = ControllerConfig.menuPointerStick;
         toggleSneak = ControllerConfig.toggleSneak;
+        invertLookY = ControllerConfig.invertLookY;
     }
 
     @Override
@@ -41,6 +43,10 @@ public class GuiControllerSettings extends GuiScreen {
         double left = leftDeadzone != null ? leftDeadzone.getSnapped() : ControllerConfig.leftDeadzone * 100;
         double right = rightDeadzone != null ? rightDeadzone.getSnapped() : ControllerConfig.rightDeadzone * 100;
         double sens = sensitivity != null ? sensitivity.getSnapped() : ControllerConfig.pointerSensitivity;
+        double camX = cameraXSensitivity != null ? cameraXSensitivity.getSnapped()
+            : ControllerConfig.cameraXSensitivity;
+        double camY = cameraYSensitivity != null ? cameraYSensitivity.getSnapped()
+            : ControllerConfig.cameraYSensitivity;
 
         leftDeadzone = new ValueSlider(ID_LEFT_DEADZONE, col(0), row(0), 0, 90, 1, left, "leftDeadzone");
         rightDeadzone = new ValueSlider(ID_RIGHT_DEADZONE, col(1), row(0), 0, 90, 1, right, "rightDeadzone");
@@ -48,6 +54,25 @@ public class GuiControllerSettings extends GuiScreen {
         sneak = new GuiButton(ID_SNEAK, col(1), row(1), 150, 20, "");
         sensitivity = new ValueSlider(ID_SENSITIVITY, col(0), row(2), 0.1, 5.0, 0.1, sens, "sensitivity");
         pointerStick = new GuiButton(ID_POINTER_STICK, col(1), row(2), 150, 20, "");
+        cameraXSensitivity = new ValueSlider(
+            ID_CAMERA_X_SENSITIVITY,
+            col(0),
+            row(3),
+            0.1,
+            5.0,
+            0.1,
+            camX,
+            "cameraXSensitivity");
+        cameraYSensitivity = new ValueSlider(
+            ID_CAMERA_Y_SENSITIVITY,
+            col(1),
+            row(3),
+            0.1,
+            5.0,
+            0.1,
+            camY,
+            "cameraYSensitivity");
+        invertY = new GuiButton(ID_INVERT_Y, col(0), row(4), 150, 20, "");
 
         buttonList.add(leftDeadzone);
         buttonList.add(rightDeadzone);
@@ -55,9 +80,12 @@ public class GuiControllerSettings extends GuiScreen {
         buttonList.add(sneak);
         buttonList.add(sensitivity);
         buttonList.add(pointerStick);
+        buttonList.add(cameraXSensitivity);
+        buttonList.add(cameraYSensitivity);
+        buttonList.add(invertY);
         // Sub-screen, set one row apart from the settings above it.
         buttonList
-            .add(new GuiButton(ID_RADIAL, col(0), row(4), 150, 20, I18n.format("controllercompat.controls.radial")));
+            .add(new GuiButton(ID_RADIAL, col(0), row(6), 150, 20, I18n.format("controllercompat.controls.radial")));
         buttonList.add(new GuiButton(ID_DONE, width / 2 - 100, height / 6 + 168, I18n.format("gui.done")));
         updateLabels();
     }
@@ -81,6 +109,9 @@ public class GuiControllerSettings extends GuiScreen {
             case ID_SNEAK:
                 toggleSneak = !toggleSneak;
                 break;
+            case ID_INVERT_Y:
+                invertLookY = !invertLookY;
+                break;
             case ID_POINTER_STICK:
                 pointerStickSide = ControllerConfig.STICK_RIGHT.equals(pointerStickSide) ? ControllerConfig.STICK_LEFT
                     : ControllerConfig.STICK_RIGHT;
@@ -103,6 +134,7 @@ public class GuiControllerSettings extends GuiScreen {
             "menuMovement",
             ControllerConfig.MENU_CURSOR.equals(menuStartMode) ? "cursor" : "squares");
         sneak.displayString = label("sneak", toggleSneak ? "toggle" : "hold");
+        invertY.displayString = label("invertY", invertLookY ? "on" : "off");
         pointerStick.displayString = label(
             "pointerStick",
             ControllerConfig.STICK_RIGHT.equals(pointerStickSide) ? "right" : "left");
@@ -119,6 +151,11 @@ public class GuiControllerSettings extends GuiScreen {
         String sticks = ControllerConfig.CAT_STICKS, menus = ControllerConfig.CAT_MENUS;
         ControllerConfig.setValue(sticks, "leftDeadzone", Float.toString((float) (leftDeadzone.getSnapped() / 100)));
         ControllerConfig.setValue(sticks, "rightDeadzone", Float.toString((float) (rightDeadzone.getSnapped() / 100)));
+        ControllerConfig
+            .setValue(sticks, "cameraXSensitivity", Float.toString((float) cameraXSensitivity.getSnapped()));
+        ControllerConfig
+            .setValue(sticks, "cameraYSensitivity", Float.toString((float) cameraYSensitivity.getSnapped()));
+        ControllerConfig.setValue(sticks, "invertLookY", Boolean.toString(invertLookY));
         ControllerConfig.setValue(menus, "pointerSensitivity", Float.toString((float) sensitivity.getSnapped()));
         ControllerConfig.setValue(menus, "menuStartMode", menuStartMode);
         ControllerConfig.setValue(menus, "menuPointerStick", pointerStickSide);
@@ -160,7 +197,7 @@ public class GuiControllerSettings extends GuiScreen {
             double v = getSnapped();
             sliderValue = (v - minValue) / (maxValue - minValue);
             String name = I18n.format("controllercompat.settings." + key);
-            if ("sensitivity".equals(key)) {
+            if (key.endsWith("ensitivity")) { // sensitivity, cameraX/YSensitivity: "1.0x"
                 displayString = name + ": " + String.format("%.1fx", v);
             } else {
                 displayString = name + ": " + (v <= 0 ? I18n.format("options.off") : Math.round(v) + "%");

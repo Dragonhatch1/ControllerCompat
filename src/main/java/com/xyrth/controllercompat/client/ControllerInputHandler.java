@@ -168,8 +168,9 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         if (mag == 0f) return;
         float scale = (float) Math.pow(mag, ControllerConfig.lookCurve) / mag;
 
-        float yawDeg = stick[0] * scale * ControllerConfig.lookSpeedYaw * dt;
-        float pitchDeg = stick[1] * scale * ControllerConfig.lookSpeedPitch * dt; // stick down = look down
+        float yawDeg = stick[0] * scale * ControllerConfig.lookSpeedYaw * ControllerConfig.cameraXSensitivity * dt;
+        // Stick down = look down.
+        float pitchDeg = stick[1] * scale * ControllerConfig.lookSpeedPitch * ControllerConfig.cameraYSensitivity * dt;
         if (ControllerConfig.invertLookY) pitchDeg = -pitchDeg;
         // Entity.setAngles multiplies by 0.15 and subtracts pitch (it was written for mouse deltas).
         mc.thePlayer.setAngles(yawDeg / 0.15f, -pitchDeg / 0.15f);

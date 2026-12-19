@@ -45,6 +45,10 @@ public final class ControllerConfig {
     /** Response curve exponent for the look stick. 1 = linear, higher = finer aim near the centre. */
     public static float lookCurve = 2.0f;
     public static boolean invertLookY = false;
+    /** Multiplier on {@link #lookSpeedYaw}; the "Camera X Sensitivity" slider in Controller Settings. */
+    public static float cameraXSensitivity = 1.0f;
+    /** Multiplier on {@link #lookSpeedPitch}; the "Camera Y Sensitivity" slider in Controller Settings. */
+    public static float cameraYSensitivity = 1.0f;
 
     // Gameplay
     public static boolean toggleSneak = true;
@@ -147,6 +151,31 @@ public final class ControllerConfig {
             4f,
             "Look response curve. 1 = linear, 2 = squared (finer control near centre).");
         invertLookY = b(c, "invertLookY", CAT_STICKS, false, "Invert vertical look.");
+        for (String old : new String[] { "lookSensitivity", "moveSensitivity" }) { // replaced by cameraX/Y
+            if (c.getCategory(CAT_STICKS)
+                .containsKey(old)) {
+                c.getCategory(CAT_STICKS)
+                    .remove(old);
+            }
+        }
+        cameraXSensitivity = f(
+            c,
+            "cameraXSensitivity",
+            CAT_STICKS,
+            1.0f,
+            0.1f,
+            5.0f,
+            "Horizontal (left/right) camera sensitivity, multiplying lookSpeedYaw. 1.0 is the default; 2.0 turns "
+                + "twice as fast, 0.5 half as fast.");
+        cameraYSensitivity = f(
+            c,
+            "cameraYSensitivity",
+            CAT_STICKS,
+            1.0f,
+            0.1f,
+            5.0f,
+            "Vertical (up/down) camera sensitivity, multiplying lookSpeedPitch. 1.0 is the default; 2.0 turns "
+                + "twice as fast, 0.5 half as fast.");
 
         category(c, CAT_GAMEPLAY, "Controller behaviour.");
         toggleSneak = b(
