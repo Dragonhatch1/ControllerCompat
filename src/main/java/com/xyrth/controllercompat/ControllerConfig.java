@@ -80,7 +80,8 @@ public final class ControllerConfig {
     public static float radialOpacity = 0.7f;
     public static final float RADIAL_DIM_WORLD = 0.25f;
     public static boolean radialShowNames = true;
-    public static int radialHoldTicks = 5;
+    /** When a group shares a button: ticks (1/20 s) to hold before its menu opens; a shorter press is a tap. */
+    public static final int RADIAL_HOLD_TICKS = 5;
 
     private ControllerConfig() {}
 
@@ -214,15 +215,6 @@ public final class ControllerConfig {
             1f,
             "How solid the slices are (1 = fully solid).");
         radialShowNames = b(c, "radialShowNames", CAT_RADIAL, true, "Show slice names under their icons.");
-        radialHoldTicks = i(
-            c,
-            "radialHoldTicks",
-            CAT_RADIAL,
-            5,
-            2,
-            20,
-            "When a group shares a button with other actions: how long to hold before the menu opens instead "
-                + "(ticks, 20 = 1 second). A shorter press is a tap and does the button's normal actions.");
 
         // Settings that are now hardcoded: drop them from old files so they leave the config screen too.
         remove(c, CAT_STICKS, "triggerThreshold", "lookSpeedYaw", "lookSpeedPitch", "lookCurve");
@@ -235,7 +227,7 @@ public final class ControllerConfig {
             "onScreenKeyboard",
             "menuRepeatDelayTicks",
             "menuRepeatRateTicks");
-        remove(c, CAT_RADIAL, "radialDimWorld");
+        remove(c, CAT_RADIAL, "radialDimWorld", "radialHoldTicks");
 
         if (c.hasChanged()) c.save();
     }
@@ -286,10 +278,6 @@ public final class ControllerConfig {
 
     private static float f(Configuration c, String name, String cat, float def, float min, float max, String comment) {
         return c.getFloat(name, cat, def, min, max, comment, LANG + name);
-    }
-
-    private static int i(Configuration c, String name, String cat, int def, int min, int max, String comment) {
-        return c.getInt(name, cat, def, min, max, comment, LANG + name);
     }
 
     private static String s(Configuration c, String name, String cat, String def, String comment, String[] valid) {

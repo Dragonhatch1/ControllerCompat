@@ -30,7 +30,6 @@ controllercompat.config.radialSize=Menu Size
 controllercompat.config.radialInnerSize=Centre Circle Size
 controllercompat.config.radialOpacity=Slice Opacity
 controllercompat.config.radialShowNames=Show Slice Names
-controllercompat.config.radialHoldTicks=Hold Time Before Opening (Shared Buttons)
 
 controllercompat.settings.button=Controller Settings...
 controllercompat.settings.title=Controller Settings

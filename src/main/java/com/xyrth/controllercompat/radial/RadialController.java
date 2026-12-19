@@ -134,7 +134,7 @@ public final class RadialController {
         if (pending != null) {
             GamepadButton b = pending;
             if (pad.isDown(b)) {
-                if (++pendingTicks >= ControllerConfig.radialHoldTicks) {
+                if (++pendingTicks >= ControllerConfig.RADIAL_HOLD_TICKS) {
                     pending = null;
                     RadialGroup g = store.groupFor(b);
                     if (g != null) openMenu(g);
