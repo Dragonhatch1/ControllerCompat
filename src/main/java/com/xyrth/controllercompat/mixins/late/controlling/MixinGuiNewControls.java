@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.blamejared.controlling.client.gui.GuiNewControls;
 import com.xyrth.controllercompat.binding.BindingManager;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
+import com.xyrth.controllercompat.client.gui.VisualKeyboardScreen;
 
 /**
  * Controlling's Controls screen: the same hooks as the vanilla MixinGuiControls (Escape / clicks while a controller
@@ -23,7 +24,7 @@ import com.xyrth.controllercompat.client.gui.ControllerColumn;
  * without calling vanilla's, so they're hooked here. The Radial Menus button lives in Options > Controller Settings.
  */
 @Mixin(GuiNewControls.class)
-public abstract class MixinGuiNewControls extends GuiControls {
+public abstract class MixinGuiNewControls extends GuiControls implements VisualKeyboardScreen {
 
     /** Controlling's Reset All button id. */
     private static final int RESET_ALL_ID = 1002;
@@ -34,8 +35,16 @@ public abstract class MixinGuiNewControls extends GuiControls {
     @Shadow(remap = false)
     private boolean confirmingReset;
 
+    @Shadow(remap = false)
+    private boolean showVisualKeyboard;
+
     private MixinGuiNewControls(GuiScreen parent, GameSettings settings) {
         super(parent, settings);
+    }
+
+    @Override
+    public boolean controllercompat$visualKeyboardShown() {
+        return showVisualKeyboard;
     }
 
     @Inject(method = "initGui", at = @At("TAIL"))

@@ -34,6 +34,15 @@ import cpw.mods.fml.client.GuiScrollingList;
 /** Finds everything on a screen the highlight can land on. */
 public final class TargetCollector {
 
+    /** Button columns of a keybind row in the Controls list: {x from the row's left, width}. */
+    private static final int[][] VANILLA_KEY_COLUMNS = { { 105, 75 },
+        { ControllerColumn.PAD_X, ControllerColumn.PAD_WIDTH }, { ControllerColumn.RESET_X, 50 } };
+    private static final int[][] CONTROLLING_KEY_COLUMNS = { { 105, 95 },
+        { ControllerColumn.CONTROLLING_PAD_X, ControllerColumn.PAD_WIDTH },
+        { ControllerColumn.CONTROLLING_KEYBOARD_X, 18 }, { ControllerColumn.CONTROLLING_RESET_X, 50 } };
+    /** Controlling's list extends the vanilla one, but its rows are its own class. */
+    private static final String CONTROLLING_KEY_ENTRY = "com.blamejared.controlling.client.gui.GuiNewKeyBindingList$KeyEntry";
+
     /** Screen class -> its GuiTextField / GuiSlot fields (found once by reflection). */
     private final Map<Class<?>, List<Field>> textFieldFields = new HashMap<>();
     private final Map<Class<?>, List<Field>> listFields = new HashMap<>();
@@ -215,10 +224,15 @@ public final class TargetCollector {
     private void addRow(GuiSlot list, int i, int x0, int rowTop, int listWidth, int rowH, boolean visible,
         List<NavTarget> out) {
         if (list instanceof GuiKeyBindingList) {
-            // Controls screen: three buttons per keybind row, none for category headers.
-            if (!(((GuiListExtended) list).getListEntry(i) instanceof GuiKeyBindingList.KeyEntry)) return;
-            int[][] cols = { { 105, 75 }, { ControllerColumn.PAD_X, ControllerColumn.PAD_WIDTH },
-                { ControllerColumn.RESET_X, 50 } };
+            // Controls screen: a few buttons per keybind row, none for category headers.
+            Object entry = ((GuiListExtended) list).getListEntry(i);
+            int[][] cols;
+            if (entry instanceof GuiKeyBindingList.KeyEntry) cols = VANILLA_KEY_COLUMNS;
+            else if (entry != null && CONTROLLING_KEY_ENTRY.equals(
+                entry.getClass()
+                    .getName()))
+                cols = CONTROLLING_KEY_COLUMNS;
+            else return;
             for (int c = 0; c < cols.length; c++) {
                 out.add(
                     new NavTarget(

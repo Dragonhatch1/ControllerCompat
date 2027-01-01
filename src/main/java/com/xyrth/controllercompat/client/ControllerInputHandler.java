@@ -26,6 +26,7 @@ import com.xyrth.controllercompat.binding.BindingManager.Binding;
 import com.xyrth.controllercompat.binding.ControllerAction;
 import com.xyrth.controllercompat.binding.KeyBindingAccess;
 import com.xyrth.controllercompat.client.gui.ControllerColumn;
+import com.xyrth.controllercompat.client.gui.VisualKeyboardScreen;
 import com.xyrth.controllercompat.client.gui.keyboard.OnScreenKeyboard;
 import com.xyrth.controllercompat.client.gui.nav.MenuNavigator;
 import com.xyrth.controllercompat.client.gui.nav.NeiSupport;
@@ -192,16 +193,8 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
             boolean held = (!suppressed[i] && pad.isDown(b.button) && !radialBlocked[i]) || radialTap[i];
 
             KeyBinding kb = b.keyBinding;
-            // These two are only handled inside vanilla's keyboard-event loop, so a held KeyBinding never
-            // reaches them. Do what vanilla would.
-            if (kb == gs.keyBindTogglePerspective) {
-                for (int k = 0; k < n; k++) gs.thirdPersonView = (gs.thirdPersonView + 1) % 3;
-                continue;
-            }
-            if (kb == gs.keyBindSmoothCamera) {
-                if (n % 2 == 1) gs.smoothCamera = !gs.smoothCamera;
-                continue;
-            }
+            // Perspective, smooth camera, screenshot, fullscreen: vanilla never looks at the KeyBinding itself.
+            if (RadialActions.INSTANCE.clickEventLoopKey(kb, n)) continue;
             if (kb == gs.keyBindSneak && ControllerConfig.toggleSneak) {
                 if (!player.capabilities.isFlying) {
                     padHeld.remove(kb); // may still be held from flying down
@@ -340,6 +333,17 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
             return;
         }
 
+        if (screen instanceof GuiControls && ((GuiControls) screen).buttonId != null) {
+            // Waiting for a key: a click from A / X would bind that mouse button to it. Only Controlling's on-screen
+            // keyboard is there to be clicked, and only the pointer can aim at it.
+            if (!(screen instanceof VisualKeyboardScreen)
+                || !((VisualKeyboardScreen) screen).controllercompat$visualKeyboardShown()) return;
+            if (!navigator.isFreeMode()) {
+                presses[GamepadButton.A.ordinal()] = 0;
+                presses[GamepadButton.X.ordinal()] = 0;
+            }
+        }
+
         navigator.tick(screen, presses);
         // NEI: LB / RB show recipe / usage, triggers switch recipe tabs, right stick left / right turns pages.
         NeiSupport.tick(screen, presses, navigator.focusCentre());
@@ -385,6 +389,16 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
         padHeld.clear();
     }
 
+    /** Toggled sneak isn't in {@link #padHeld}, so without this it would stay on with no controller to end it. */
+    private void releaseToggledSneak() {
+        if (sneakToggled && mc.currentScreen == null) {
+            KeyBinding sneak = mc.gameSettings.keyBindSneak;
+            KeyBindingAccess.setPressed(sneak, physicallyHeld(sneak));
+        }
+        sneakToggled = false;
+        controllerSneak = false;
+    }
+
     /** Is this keybind's own keyboard key / mouse button physically down? Keeps keyboard and pad from fighting. */
     private static boolean physicallyHeld(KeyBinding kb) {
         int code = kb.getKeyCode();
@@ -399,14 +413,11 @@ public class ControllerInputHandler implements GamepadManager.ConnectionListener
 
     @Override
     public void onConnectionChanged(boolean connected, String name) {
+        if (!connected) releaseToggledSneak();
         if (!ControllerConfig.announceConnection) return;
         pendingMessage = connected
             ? EnumChatFormatting.GREEN + "Controller connected: " + EnumChatFormatting.WHITE + name
             : EnumChatFormatting.YELLOW + "Controller disconnected: " + EnumChatFormatting.WHITE + name;
-        if (!connected) {
-            sneakToggled = false;
-            controllerSneak = false;
-        }
     }
 
     private void flushMessages(EntityClientPlayerMP player) {

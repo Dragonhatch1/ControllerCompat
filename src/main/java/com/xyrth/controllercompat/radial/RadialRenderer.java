@@ -1,6 +1,8 @@
 package com.xyrth.controllercompat.radial;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
@@ -13,6 +15,8 @@ import net.minecraft.item.ItemStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
+
+import com.xyrth.controllercompat.ControllerCompat;
 
 /**
  * Draws a radial menu (wedges, icons, names, centre text) in GUI coordinates. Used by the in-game overlay and
@@ -37,6 +41,8 @@ public final class RadialRenderer {
     }
 
     private static final RenderItem ITEM_RENDER = new RenderItem();
+    /** Items ({@link RadialIcons#item}) whose renderer failed; they're left blank from then on. */
+    private static final Set<String> BROKEN_ITEMS = new HashSet<>();
 
     private RadialRenderer() {}
 
@@ -146,7 +152,10 @@ public final class RadialRenderer {
     }
 
     public static void drawItem(Minecraft mc, ItemStack stack, int x, int y) {
+        if (!BROKEN_ITEMS.isEmpty() && BROKEN_ITEMS.contains(RadialIcons.item(stack))) return;
         GL11.glPushMatrix();
+        int depth = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
+        float zLevel = ITEM_RENDER.zLevel;
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         RenderHelper.enableGUIStandardItemLighting();
         GL11.glEnable(GL11.GL_DEPTH_TEST);
@@ -154,11 +163,35 @@ public final class RadialRenderer {
             ITEM_RENDER.renderItemAndEffectIntoGUI(mc.fontRenderer, mc.getTextureManager(), stack, x, y);
         } catch (RuntimeException e) {
             // A broken item renderer must never take the HUD down with it.
+            String id = RadialIcons.item(stack);
+            BROKEN_ITEMS.add(id);
+            ControllerCompat.LOG.error("Drawing {} failed; its icon is left blank from now on", id, e);
+            recoverFromFailedItem(depth, zLevel);
         }
         GL11.glDisable(GL11.GL_DEPTH_TEST);
         RenderHelper.disableStandardItemLighting();
         GL11.glDisable(GL12.GL_RESCALE_NORMAL);
         GL11.glPopMatrix();
+    }
+
+    /** Undoes what an item renderer that threw half-way leaves behind, so nothing drawn after it is affected. */
+    private static void recoverFromFailedItem(int depth, float zLevel) {
+        ITEM_RENDER.zLevel = zLevel; // vanilla raises it by 50 and doesn't put it back on failure
+        try {
+            Tessellator.instance.draw(); // otherwise the next startDrawing crashes with "Already tesselating!"
+        } catch (IllegalStateException notDrawing) {
+            // It failed outside a startDrawing / draw pair: nothing to finish.
+        }
+        Tessellator.instance.setTranslation(0, 0, 0);
+        GL11.glMatrixMode(GL11.GL_MODELVIEW);
+        for (int d = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH); d > depth; d--) GL11.glPopMatrix();
+        GL11.glEnable(GL11.GL_TEXTURE_2D);
+        GL11.glEnable(GL11.GL_ALPHA_TEST);
+        GL11.glEnable(GL11.GL_CULL_FACE);
+        GL11.glDepthMask(true);
+        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        OpenGlHelper.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, 1, 0);
+        GL11.glColor4f(1f, 1f, 1f, 1f);
     }
 
     // ---------------------------------------------------------------- primitives

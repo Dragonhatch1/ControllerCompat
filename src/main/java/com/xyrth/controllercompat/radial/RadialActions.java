@@ -95,7 +95,6 @@ public final class RadialActions {
             switch (s.action) {
                 case KEYBIND:
                     clickKey(
-                        mc,
                         findKeyBinding(s.value),
                         s.press == RadialSlice.PressMode.HOLD ? Math.max(1, Math.round(s.holdSeconds * 20)) : 2);
                     break;
@@ -146,26 +145,33 @@ public final class RadialActions {
         }
     }
 
-    /** Presses a keybind like a key would: one click, held for {@code ticks}. */
-    private void clickKey(Minecraft mc, KeyBinding kb, int ticks) {
+    /**
+     * Keybinds vanilla only handles inside its keyboard-event loop, so pressing the KeyBinding itself does nothing:
+     * does
+     * what vanilla would for {@code clicks} presses (may be 0).
+     *
+     * @return true if this is such a keybind, and there is nothing more to do for it
+     */
+    public boolean clickEventLoopKey(KeyBinding kb, int clicks) {
+        Minecraft mc = Minecraft.getMinecraft();
         GameSettings gs = mc.gameSettings;
-        // Handled only inside vanilla's keyboard-event loop: do what vanilla would.
         if (kb == gs.keyBindTogglePerspective) {
-            gs.thirdPersonView = (gs.thirdPersonView + 1) % 3;
-            return;
+            gs.thirdPersonView = (gs.thirdPersonView + clicks) % 3;
+        } else if (kb == gs.keyBindSmoothCamera) {
+            if (clicks % 2 == 1) gs.smoothCamera = !gs.smoothCamera;
+        } else if (kb == gs.keyBindScreenshot) {
+            if (clicks > 0) screenshotPending = true;
+        } else if ("key.fullscreen".equals(kb.getKeyDescription())) {
+            if (clicks % 2 == 1) mc.toggleFullscreen();
+        } else {
+            return false;
         }
-        if (kb == gs.keyBindSmoothCamera) {
-            gs.smoothCamera = !gs.smoothCamera;
-            return;
-        }
-        if (kb == gs.keyBindScreenshot) {
-            screenshotPending = true;
-            return;
-        }
-        if ("key.fullscreen".equals(kb.getKeyDescription())) {
-            mc.toggleFullscreen();
-            return;
-        }
+        return true;
+    }
+
+    /** Presses a keybind like a key would: one click, held for {@code ticks}. */
+    private void clickKey(KeyBinding kb, int ticks) {
+        if (clickEventLoopKey(kb, 1)) return;
         KeyBindingAccess.addPressTime(kb, 1);
         KeyBindingAccess.setPressed(kb, true);
         held.put(kb, ticks);

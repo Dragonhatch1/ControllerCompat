@@ -1,6 +1,7 @@
 package com.xyrth.controllercompat.radial.gui;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
@@ -22,10 +23,18 @@ public class GuiItemIconPicker extends RadialScreen implements NavEdgeHandler {
 
     private static final int CELL = 20;
 
-    /** Every item variant in the game, built once (big packs have tens of thousands). */
-    private static List<ItemStack> allStacks;
-    /** Lower-case display names, filled the first time someone searches. */
-    private static List<String> allNames;
+    /** Time spent loading items per tick, so big packs (tens of thousands of items) don't freeze the game. */
+    private static final long LOAD_NANOS_PER_TICK = 8_000_000L;
+    /** Ticks between grid refreshes while items are still loading. */
+    private static final int LOAD_REFRESH_TICKS = 10;
+
+    /** Every item variant in the game, loaded once, a little per tick while a picker is open. */
+    private static final List<ItemStack> STACKS = new ArrayList<>();
+    /** Lower-case display names of {@link #STACKS}, loaded after them; same order. */
+    private static final List<String> NAMES = new ArrayList<>();
+    /** Items still to be added to {@link #STACKS}; null until the first picker opens. */
+    private static Iterator<Item> itemsToLoad;
+    private static boolean loaded;
 
     private final Consumer<String> onPick;
     private GuiTextField search;
@@ -35,50 +44,68 @@ public class GuiItemIconPicker extends RadialScreen implements NavEdgeHandler {
     private final List<ItemButton> cells = new ArrayList<>();
     private GuiButton prev, next, cancel;
     private int x0, gridTop, cols;
+    private int loadTicks;
 
     public GuiItemIconPicker(GuiScreen parent, Consumer<String> onPick) {
         super(parent);
         this.onPick = onPick;
     }
 
-    static synchronized List<ItemStack> stacks() {
-        if (allStacks != null) return allStacks;
-        List<ItemStack> out = new ArrayList<>();
-        for (Object o : Item.itemRegistry) {
-            Item item = (Item) o;
-            List<ItemStack> sub = new ArrayList<>();
-            try {
-                item.getSubItems(item, item.getCreativeTab(), sub);
-            } catch (Throwable t) {
-                sub.clear();
-            }
-            if (sub.isEmpty()) sub.add(new ItemStack(item));
-            for (ItemStack st : sub) if (st != null && st.getItem() != null) out.add(st);
+    /** Loads items, then their names, until this tick's time is used up. */
+    private static void loadSome() {
+        if (loaded) return;
+        if (itemsToLoad == null) {
+            List<Item> items = new ArrayList<>();
+            for (Object o : Item.itemRegistry) items.add((Item) o);
+            itemsToLoad = items.iterator();
         }
-        allStacks = out;
-        ControllerCompat.LOG.info("Item icon picker: {} items", out.size());
-        return out;
+        long start = System.nanoTime();
+        do {
+            if (itemsToLoad.hasNext()) loadItem(itemsToLoad.next());
+            else if (NAMES.size() < STACKS.size()) NAMES.add(nameOf(STACKS.get(NAMES.size())));
+            else {
+                loaded = true;
+                ControllerCompat.LOG.info("Item icon picker: {} items", STACKS.size());
+                return;
+            }
+        } while (System.nanoTime() - start < LOAD_NANOS_PER_TICK);
     }
 
-    private static synchronized List<String> names() {
-        if (allNames != null) return allNames;
-        List<ItemStack> st = stacks();
-        List<String> out = new ArrayList<>(st.size());
-        for (ItemStack s : st) {
-            String n;
-            try {
-                n = s.getDisplayName();
-            } catch (Throwable t) {
-                n = String.valueOf(Item.itemRegistry.getNameForObject(s.getItem()));
-            }
-            out.add(n == null ? "" : n.toLowerCase(Locale.ROOT));
+    private static void loadItem(Item item) {
+        List<ItemStack> sub = new ArrayList<>();
+        try {
+            item.getSubItems(item, item.getCreativeTab(), sub);
+        } catch (Throwable t) {
+            ControllerCompat.LOG
+                .debug("Could not list the variants of {}", Item.itemRegistry.getNameForObject(item), t);
+            sub.clear();
         }
-        allNames = out;
-        return out;
+        if (sub.isEmpty()) sub.add(new ItemStack(item));
+        for (ItemStack st : sub) if (st != null && st.getItem() != null) STACKS.add(st);
+    }
+
+    private static String nameOf(ItemStack s) {
+        String n;
+        try {
+            n = s.getDisplayName();
+        } catch (Throwable t) {
+            n = String.valueOf(Item.itemRegistry.getNameForObject(s.getItem()));
+        }
+        return n == null ? "" : n.toLowerCase(Locale.ROOT);
+    }
+
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        if (loaded) return;
+        loadSome();
+        // Show what has been loaded since the last refresh, and the full list once it's done.
+        if (loaded || ++loadTicks % LOAD_REFRESH_TICKS == 0) rebuild();
     }
 
     @Override
     protected void build() {
+        if (STACKS.isEmpty()) loadSome(); // something to show right away
         int w = Math.min(440, width - 16);
         cols = Math.max(4, w / CELL);
         x0 = width / 2 - cols * CELL / 2;
@@ -91,14 +118,12 @@ public class GuiItemIconPicker extends RadialScreen implements NavEdgeHandler {
         search.setMaxStringLength(40);
 
         List<ItemStack> filtered;
-        if (query.isEmpty()) filtered = stacks();
+        if (query.isEmpty()) filtered = STACKS;
         else {
             filtered = new ArrayList<>();
             String q = query.toLowerCase(Locale.ROOT);
-            List<ItemStack> st = stacks();
-            List<String> nm = names();
-            for (int i = 0; i < st.size(); i++) if (nm.get(i)
-                .contains(q)) filtered.add(st.get(i));
+            for (int i = 0; i < NAMES.size(); i++) if (NAMES.get(i)
+                .contains(q)) filtered.add(STACKS.get(i));
         }
         int rowsFit = Math.max(1, (height - 58 - gridTop) / CELL);
         pager.set(filtered.size(), rowsFit * cols);
@@ -178,8 +203,8 @@ public class GuiItemIconPicker extends RadialScreen implements NavEdgeHandler {
     protected void drawContent(int mouseX, int mouseY, float pt) {
         centered("Choose an item icon", width / 2, 6, 0xFFFFFF);
         panel(x0 - 2, gridTop - 2, cols * CELL + 4, pager.perPage / cols * CELL + 4);
-        if (shown.isEmpty()) centered("Nothing matches", width / 2, gridTop + 8, GREY);
-        centered("Page " + pager.label(), width / 2, height - 38, GREY);
+        if (shown.isEmpty()) centered(loaded ? "Nothing matches" : "Loading items...", width / 2, gridTop + 8, GREY);
+        centered("Page " + pager.label() + (loaded ? "" : " (loading...)"), width / 2, height - 38, GREY);
     }
 
     @Override
